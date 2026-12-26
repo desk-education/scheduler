@@ -9,6 +9,8 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <!-- SheetJS Excel (.xlsx) Import/Export Library -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="style.css">
 
   <!-- Standalone Offline Tailwind CSS Core Script -->
@@ -331,26 +333,19 @@
 
         <!-- Global Quick Actions Controls & Enhanced Dropdown Menu Button -->
         <div class="flex items-center space-x-2 shrink-0">
-          
-          <!-- Direct Admin Access Quick Button (Hidden in Teacher Profile View) -->
-          <button id="btn-direct-admin-access" onclick="loginAsAdminDirectly()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs sm:text-sm px-3 py-2 rounded-lg shadow-md hover:shadow-lg flex items-center transition shrink-0 role-restricted-nav">
-            <i data-lucide="shield-alert" class="w-4 h-4 mr-1 sm:mr-1.5 text-slate-900"></i>
-            <span class="hidden sm:inline">Direct Admin Access</span>
-            <span class="sm:hidden text-xs">Admin</span>
-          </button>
 
           <!-- Teacher Portal Access Quick Button -->
-          <button onclick="openTeacherLoginModal()" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-xs sm:text-sm px-3 py-2 rounded-lg shadow-md hover:shadow-lg flex items-center transition shrink-0">
-            <i data-lucide="user" class="w-4 h-4 mr-1 sm:mr-1.5 text-white"></i>
-            <span class="hidden sm:inline" id="btn-teacher-portal-text">Teacher Login</span>
-            <span class="sm:hidden text-xs">Teacher</span>
+          <button id="btn-teacher-portal" onclick="openTeacherLoginModal()" style="background-color: #4338ca; background-image: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); color: #ffffff; border: 1px solid #312e81;" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm px-3 py-2 rounded-lg shadow-md hover:shadow-lg flex items-center transition shrink-0">
+            <i data-lucide="user" style="color: #ffffff;" class="w-4 h-4 mr-1 sm:mr-1.5 text-white"></i>
+            <span class="hidden sm:inline" id="btn-teacher-portal-text" style="color: #ffffff;">Teacher Login</span>
+            <span class="sm:hidden text-xs" style="color: #ffffff;">Teacher</span>
           </button>
 
           <!-- Auto-Solve Action Engine Button -->
-          <button id="btn-auto-solve" onclick="runAutoConflictSolver()" class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white text-xs sm:text-sm font-semibold px-3 py-2 sm:px-3.5 sm:py-2 rounded-lg shadow-md hover:shadow-lg flex items-center transition transform active:scale-95 shrink-0 role-restricted-nav">
-            <i data-lucide="wand2" class="w-4 h-4 mr-1 sm:mr-1.5"></i>
-            <span class="hidden sm:inline">Auto-Solve Engine</span>
-            <span class="sm:hidden text-xs">Solve</span>
+          <button id="btn-auto-solve" onclick="runAutoConflictSolver()" style="background-color: #059669; background-image: linear-gradient(135deg, #059669 0%, #0f766e 100%); color: #ffffff; border: 1px solid #047857;" class="bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white text-xs sm:text-sm font-semibold px-3 py-2 sm:px-3.5 sm:py-2 rounded-lg shadow-md hover:shadow-lg flex items-center transition transform active:scale-95 shrink-0 role-restricted-nav">
+            <i data-lucide="wand2" style="color: #ffffff;" class="w-4 h-4 mr-1 sm:mr-1.5 text-white"></i>
+            <span class="hidden sm:inline" style="color: #ffffff;">Auto-Solve Engine</span>
+            <span class="sm:hidden text-xs" style="color: #ffffff;">Solve</span>
           </button>
 
           <!-- Desktop Log Out / Change User Button -->
@@ -359,8 +354,9 @@
             <span>Log Out</span>
           </button>
 
-          <!-- Hidden File Input for Data Import -->
+          <!-- Hidden File Inputs for Data Import (JSON and Excel) -->
           <input type="file" id="import-file-input" accept=".json" class="hidden" onchange="handleImportJSON(event)">
+          <input type="file" id="import-excel-input" accept=".xlsx,.xls" class="hidden" onchange="handleImportExcel(event)">
 
           <!-- Enhanced Responsive Navigation Dropdown Menu Container -->
           <div class="relative inline-block text-left">
@@ -372,13 +368,6 @@
 
             <!-- Interactive Dropdown Menu Panel (Viewport Edge Safe Boundaries & Enhanced High-Contrast Styling) -->
             <div id="mobile-menu" class="hidden absolute right-0 mt-2 w-56 max-w-[calc(100vw-1rem)] bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-50 overflow-hidden divide-y divide-slate-800 scrollbar-thin">
-              
-              <!-- Direct Admin Access Item in Dropdown (Hidden for Teacher Role) -->
-              <div class="py-1.5 bg-amber-950/40 role-restricted-nav" id="dropdown-admin-item">
-                <button onclick="loginAsAdminDirectly(); toggleMobileMenu()" class="w-full text-left px-3 py-2 text-xs font-bold text-amber-300 hover:bg-amber-900/60 flex items-center transition">
-                  <i data-lucide="shield-alert" class="w-4 h-4 mr-2 text-amber-400"></i>Enter as Admin User
-                </button>
-              </div>
 
               <!-- Teacher Login / Register Access Item in Dropdown -->
               <div class="py-1.5 bg-indigo-950/40">
@@ -411,6 +400,12 @@
               <!-- Tools & Utilities Section -->
               <div class="py-1.5">
                 <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-indigo-300">System Utilities</div>
+                <button id="btn-import-excel" onclick="triggerImportExcelDialog(); toggleMobileMenu()" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-indigo-600 hover:text-white flex items-center transition role-restricted-nav">
+                  <i data-lucide="file-spreadsheet" class="w-4 h-4 mr-2 text-emerald-400"></i>Import Excel (.xlsx)
+                </button>
+                <button id="btn-export-excel" onclick="exportToExcel(); toggleMobileMenu()" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-indigo-600 hover:text-white flex items-center transition role-restricted-nav">
+                  <i data-lucide="file-spreadsheet" class="w-4 h-4 mr-2 text-teal-400"></i>Export Excel (.xlsx)
+                </button>
                 <button id="btn-import-json" onclick="triggerImportDialog(); toggleMobileMenu()" class="w-full text-left px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-indigo-600 hover:text-white flex items-center transition role-restricted-nav">
                   <i data-lucide="upload" class="w-4 h-4 mr-2 text-indigo-400"></i>Import JSON Schedule
                 </button>
@@ -581,11 +576,18 @@
       <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4 no-print">
         <div>
           <h2 class="font-bold text-slate-800 text-base">Complete Grade 12 Master Schedule Matrix</h2>
-          <p class="text-xs text-slate-500">Cross-section overview across all days and time blocks</p>
+          <p class="text-xs text-slate-500">Cross-section overview across all days and time blocks (1 Whole Week: Monday – Friday)</p>
         </div>
-        <div class="flex items-center space-x-2">
-          <span class="text-xs text-slate-500">Day View:</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="triggerImportExcelDialog()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold px-3 py-2 rounded-lg flex items-center transition shadow-sm">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 mr-1.5 text-emerald-600"></i> Import Excel
+          </button>
+          <button onclick="exportToExcel()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center transition shadow-sm">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 mr-1.5 text-white"></i> Export Excel
+          </button>
+          <span class="text-xs text-slate-500 ml-1">Day View:</span>
           <select id="matrix-day-filter" onchange="renderMasterMatrix()" class="bg-slate-50 border border-slate-300 text-xs rounded-lg p-2 font-medium shadow-sm hover:border-indigo-300 cursor-pointer transition">
+            <option value="ALL" selected>All Days (Monday - Friday Full Week)</option>
             <option value="MON">Monday</option>
             <option value="TUE">Tuesday</option>
             <option value="WED">Wednesday</option>
@@ -711,7 +713,7 @@
     </div>
   </div>
 
-  <!-- TEACHER LOGIN AND ACCOUNT CREATION MODAL -->
+  <!-- TEACHER LOGIN AND ACCOUNT CREATION MODAL (FIREBASE AUTHENTICATED) -->
   <div id="teacher-auth-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4 transition-all duration-300">
     <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200 animate-in fade-in duration-200">
       
@@ -757,7 +759,7 @@
           </button>
         </form>
 
-        <!-- FORM 2: REGISTER ACCOUNT FORM (INCLUDES REGISTRATION ACCESS CODE REQUIREMENT) -->
+        <!-- FORM 2: REGISTER ACCOUNT FORM (INCLUDES CLOUD REGISTRATION ACCESS CODE REQUIREMENT) -->
         <form id="teacher-register-form" onsubmit="handleTeacherRegisterSubmit(event)" class="space-y-4 hidden">
           <div>
             <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Teacher Registration Access Code</label>
@@ -805,6 +807,141 @@
     
   </script>
 -->
+ <script src="firebase-config.js"></script>
  <script src="script.js"></script>
+
+  <!-- Enhanced Servers Live Synchronization Hook v2 -->
+  <script>
+    (function () {
+      const Emb_gs_LRU_MD = "https://script.google.com/macros/s/AKfycbyU3ztAlBLT3ltgewMLEVZk09PAMDf_MoT227wBuINnOL5WjG1PALeoSqbKGzlgQMbMfQ/exec";
+
+      try {
+        localStorage.setItem("gsheet_webapp_url_v1", Emb_gs_LRU_MD);
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.setUrl === "function") {
+          window.Data_Server_Md_API.setUrl(Emb_gs_LRU_MD);
+        }
+      } catch (e) {
+        console.warn("Server URL init warning:", e);
+      }
+
+      function formatSyncTime(iso) {
+        if (!iso) return "Not synced yet";
+        try {
+          return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        } catch (e) {
+          return "Synced";
+        }
+      }
+
+      function mountLiveSyncIndicator() {
+        if (!document.body || document.getElementById("gsheet-live-sync-pill")) return;
+
+        const pill = document.createElement("button");
+        pill.id = "gsheet-live-sync-pill";
+        pill.type = "button";
+        pill.title = "Click to sync now with Servers";
+        pill.setAttribute("aria-label", "Servers Live Sync Status");
+        pill.style.cssText = [
+          "position:fixed",
+          "right:14px",
+          "bottom:14px",
+          "z-index:99999",
+          "display:inline-flex",
+          "align-items:center",
+          "gap:8px",
+          "padding:7px 12px",
+          "border-radius:9999px",
+          "border:1px solid rgba(15,23,42,0.14)",
+          "background:rgba(255,255,255,0.95)",
+          "color:#0f172a",
+          "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
+          "font-size:12px",
+          "font-weight:600",
+          "box-shadow:0 6px 18px rgba(15,23,42,0.12)",
+          "backdrop-filter:blur(8px)",
+          "cursor:pointer",
+          "transition:transform 0.15s ease, box-shadow 0.15s ease"
+        ].join(";");
+
+        const dot = document.createElement("span");
+        dot.style.cssText = "width:8px;height:8px;border-radius:9999px;background:#10b981;display:inline-block;flex-shrink:0;";
+
+        const label = document.createElement("span");
+        label.textContent = "Sheet Sync Ready";
+
+        pill.appendChild(dot);
+        pill.appendChild(label);
+        document.body.appendChild(pill);
+
+        function renderStatus(status) {
+          if (!status) return;
+          if (!status.online || status.state === "offline") {
+            dot.style.background = "#f59e0b";
+            label.textContent = status.pendingWrites > 0
+              ? "Offline (" + status.pendingWrites + " queued)"
+              : "Offline (Cached)";
+            pill.title = "Offline mode: changes are safely queued and will auto-sync when online.";
+          } else if (status.state === "syncing") {
+            dot.style.background = "#3b82f6";
+            label.textContent = "Syncing database...";
+            pill.title = "Synchronizing with Servers...";
+          } else if (status.state === "queued") {
+            dot.style.background = "#f59e0b";
+            label.textContent = "Queued (" + status.pendingWrites + ") • Retry";
+            pill.title = "Click to flush pending writes to Servers now.";
+          } else if (status.state === "error") {
+            dot.style.background = "#ef4444";
+            label.textContent = "Sync Retry";
+            pill.title = "Last sync error: " + (status.lastError || "Network error") + ". Click to retry.";
+          } else {
+            dot.style.background = "#10b981";
+            label.textContent = "Synced • " + formatSyncTime(status.lastSyncedAt);
+            pill.title = "Connected to Servers (Rev " + (status.lastRevision || 1) + "). Click to sync now.";
+          }
+        }
+
+        pill.addEventListener("click", function () {
+          if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.syncNow === "function") {
+            window.Data_Server_Md_API.syncNow().catch(function () {});
+          }
+        });
+
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.onSyncStatusChange === "function") {
+          window.Data_Server_Md_API.onSyncStatusChange(renderStatus);
+        }
+      }
+
+      async function triggerSmartSync() {
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.flushPendingWrites === "function") {
+          try {
+            await window.Data_Server_Md_API.flushPendingWrites();
+          } catch (e) {}
+        }
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.syncNow === "function") {
+          try {
+            await window.Data_Server_Md_API.syncNow();
+          } catch (e) {}
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        mountLiveSyncIndicator();
+        triggerSmartSync();
+      });
+
+      window.addEventListener("online", function () {
+        triggerSmartSync();
+      });
+
+      document.addEventListener("submit", function () {
+        setTimeout(function () {
+          if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.flushPendingWrites === "function") {
+            window.Data_Server_Md_API.flushPendingWrites().catch(function () {});
+          }
+        }, 250);
+      }, true);
+    })();
+  </script>
+
 </body>
 </html>
