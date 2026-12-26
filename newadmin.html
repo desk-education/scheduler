@@ -125,7 +125,7 @@
       <a class="developer-link" href="dev.html">Developer Log-in <span aria-hidden="true">&nbsp;↗</span></a>
 
       <p class="small-note">
-        Teacher accounts automatically map family names to the 35 school faculty profiles. Do not share your password.
+        Teacher accounts automatically map family names to the school faculty profiles. Do not share your password.
       </p>
     </section>
   </main>
@@ -149,6 +149,145 @@
     script2
   </script>
 -->
+  <script src="firebase-config.js"></script>
   <script src="script2.js"></script>
+
+  <!-- Enhanced Servers Live Synchronization Hook v2 -->
+  <script>
+    (function () {
+      const Emb_gs_LRU_MD = "https://script.google.com/macros/s/AKfycbyU3ztAlBLT3ltgewMLEVZk09PAMDf_MoT227wBuINnOL5WjG1PALeoSqbKGzlgQMbMfQ/exec";
+
+      try {
+        sessionStorage.removeItem("gsheet_current_user_v1");
+      } catch (e) {}
+
+      try {
+        localStorage.setItem("gsheet_webapp_url_v1", Emb_gs_LRU_MD);
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.setUrl === "function") {
+          window.Data_Server_Md_API.setUrl(Emb_gs_LRU_MD);
+        }
+      } catch (e) {
+        console.warn("Server URL init warning:", e);
+      }
+
+      function formatSyncTime(iso) {
+        if (!iso) return "Not synced yet";
+        try {
+          return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        } catch (e) {
+          return "Synced";
+        }
+      }
+
+      function mountLiveSyncIndicator() {
+        if (!document.body || document.getElementById("gsheet-live-sync-pill")) return;
+
+        const pill = document.createElement("button");
+        pill.id = "gsheet-live-sync-pill";
+        pill.type = "button";
+        pill.title = "Click to sync now with Servers";
+        pill.setAttribute("aria-label", "Servers Live Sync Status");
+        pill.style.cssText = [
+          "position:fixed",
+          "right:14px",
+          "bottom:14px",
+          "z-index:99999",
+          "display:inline-flex",
+          "align-items:center",
+          "gap:8px",
+          "padding:7px 12px",
+          "border-radius:9999px",
+          "border:1px solid rgba(15,23,42,0.14)",
+          "background:rgba(255,255,255,0.95)",
+          "color:#0f172a",
+          "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
+          "font-size:12px",
+          "font-weight:600",
+          "box-shadow:0 6px 18px rgba(15,23,42,0.12)",
+          "backdrop-filter:blur(8px)",
+          "cursor:pointer",
+          "transition:transform 0.15s ease, box-shadow 0.15s ease"
+        ].join(";");
+
+        const dot = document.createElement("span");
+        dot.style.cssText = "width:8px;height:8px;border-radius:9999px;background:#10b981;display:inline-block;flex-shrink:0;";
+
+        const label = document.createElement("span");
+        label.textContent = "Sheet Sync Ready";
+
+        pill.appendChild(dot);
+        pill.appendChild(label);
+        document.body.appendChild(pill);
+
+        function renderStatus(status) {
+          if (!status) return;
+          if (!status.online || status.state === "offline") {
+            dot.style.background = "#f59e0b";
+            label.textContent = status.pendingWrites > 0
+              ? "Offline (" + status.pendingWrites + " queued)"
+              : "Offline (Cached)";
+            pill.title = "Offline mode: changes are safely queued and will auto-sync when online.";
+          } else if (status.state === "syncing") {
+            dot.style.background = "#3b82f6";
+            label.textContent = "Syncing Sheet...";
+            pill.title = "Synchronizing with Servers...";
+          } else if (status.state === "queued") {
+            dot.style.background = "#f59e0b";
+            label.textContent = "Queued (" + status.pendingWrites + ") • Retry";
+            pill.title = "Click to flush pending writes to Servers now.";
+          } else if (status.state === "error") {
+            dot.style.background = "#ef4444";
+            label.textContent = "Sync Retry";
+            pill.title = "Last sync error: " + (status.lastError || "Network error") + ". Click to retry.";
+          } else {
+            dot.style.background = "#10b981";
+            label.textContent = "Synced • " + formatSyncTime(status.lastSyncedAt);
+            pill.title = "Connected to Servers (Rev " + (status.lastRevision || 1) + "). Click to sync now.";
+          }
+        }
+
+        pill.addEventListener("click", function () {
+          if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.syncNow === "function") {
+            window.Data_Server_Md_API.syncNow().catch(function () {});
+          }
+        });
+
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.onSyncStatusChange === "function") {
+          window.Data_Server_Md_API.onSyncStatusChange(renderStatus);
+        }
+      }
+
+      async function triggerSmartSync() {
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.flushPendingWrites === "function") {
+          try {
+            await window.Data_Server_Md_API.flushPendingWrites();
+          } catch (e) {}
+        }
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.syncNow === "function") {
+          try {
+            await window.Data_Server_Md_API.syncNow();
+          } catch (e) {}
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        mountLiveSyncIndicator();
+        triggerSmartSync();
+      });
+
+      window.addEventListener("online", function () {
+        triggerSmartSync();
+      });
+
+      document.addEventListener("submit", function () {
+        setTimeout(function () {
+          if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.flushPendingWrites === "function") {
+            window.Data_Server_Md_API.flushPendingWrites().catch(function () {});
+          }
+        }, 250);
+      }, true);
+    })();
+  </script>
+
 </body>
 </html>
