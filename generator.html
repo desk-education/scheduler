@@ -6,7 +6,9 @@
   <title>Developer Maintenance Console</title>
   
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
 
   <style>
     :root {
@@ -60,6 +62,7 @@
       transition: background 0.2s ease;
     }
     button:hover { filter: brightness(1.1); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     .code-box {
       background: #020617;
       border: 2px dashed var(--accent);
@@ -72,23 +75,45 @@
       margin: 16px 0;
       letter-spacing: 2px;
     }
+    .status-banner {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .status-banner.error {
+      display: block;
+      background: rgba(225, 29, 72, 0.15);
+      border: 1px solid #f43f5e;
+      color: #fda4af;
+    }
+    .status-banner.success {
+      display: block;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid #10b981;
+      color: #6ee7b7;
+    }
   </style>
 </head>
 <body>
 
 <div class="container">
   <h1>🛠️ Developer Maintenance Console</h1>
-  <p style="color: var(--muted);">System Administration & Security Controls</p>
+  <p style="color: var(--muted);">System Administration &amp; Security Controls</p>
 
-  <!-- FEATURE: TEACHER REGISTRATION ACCESS CODE GENERATOR -->
-  <div class="card">
+  <div id="generatorStatusBanner" class="status-banner"></div>
+
+  <!-- FEATURE: TEACHER REGISTRATION ACCESS CODE GENERATOR (SYNCED WITH FIREBASE config/teacherAccessCode) -->
+  <div class="card" id="generatorCard" style="display: none;">
     <h2>🔑 Teacher Registration Access Code Generator</h2>
     <p style="color: var(--muted); font-size: 0.9rem;">
       Generate an authorized Access Code required for new teachers to register their personal timetable profile.
+      This code syncs globally in Firebase Realtime Database under <code>config/teacherAccessCode</code>.
     </p>
 
     <div class="code-box" id="currentCodeDisplay">
-      TEACHER2026
+      Loading...
     </div>
 
     <div class="field">
@@ -97,12 +122,10 @@
     </div>
 
     <div style="display: flex; gap: 10px;">
-      <button onclick="generateRandomAccessCode()">⚡ Generate Random Code</button>
-      <button onclick="saveCustomAccessCode()" style="background: #10b981; color: #fff;">💾 Save Access Code</button>
+      <button type="button" onclick="generateRandomAccessCode()">⚡ Generate Random Code</button>
+      <button type="button" onclick="saveCustomAccessCode()" style="background: #10b981; color: #fff;">💾 Save Access Code</button>
     </div>
   </div>
-
-
 
   <div style="text-align: center; margin-top: 20px;">
     <a href="dev.html" style="color: var(--accent); text-decoration: none; font-weight: bold;">← Return to Developer Screen</a>
@@ -111,17 +134,56 @@
 
 <script>
   const ACCESS_CODE_KEY = "dev_teacher_access_code";
+  let db = null;
+  let auth = null;
+  let accessCodeRef = null;
+  let developerAuthorized = false;
+
+  try {
+    if (typeof firebase !== "undefined" && typeof firebaseConfig !== "undefined") {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      db = firebase.database();
+      auth = firebase.auth();
+      accessCodeRef = db.ref("config/teacherAccessCode");
+    }
+  } catch (err) {
+    console.error("Firebase initialization failed on generator.html:", err);
+  }
+
+  function showBanner(msg, type) {
+    const banner = document.getElementById("generatorStatusBanner");
+    banner.textContent = msg;
+    banner.className = "status-banner " + type;
+  }
 
   function loadCurrentAccessCode() {
-    const code = localStorage.getItem(ACCESS_CODE_KEY) || "TEACHER2026";
-    document.getElementById("currentCodeDisplay").innerText = code;
-    document.getElementById("customCodeInput").value = code;
+    if (accessCodeRef) {
+      accessCodeRef.on("value", function(snapshot) {
+        const cloudCode = snapshot.val();
+        const activeCode = (cloudCode && String(cloudCode).trim()) || localStorage.getItem(ACCESS_CODE_KEY) || "TEACHER2026";
+        localStorage.setItem(ACCESS_CODE_KEY, activeCode);
+        document.getElementById("currentCodeDisplay").innerText = activeCode;
+        document.getElementById("customCodeInput").value = activeCode;
+      }, function(err) {
+        console.error("Failed to read config/teacherAccessCode:", err);
+        const fallback = localStorage.getItem(ACCESS_CODE_KEY) || "TEACHER2026";
+        document.getElementById("currentCodeDisplay").innerText = fallback;
+        document.getElementById("customCodeInput").value = fallback;
+        showBanner("Unable to read access code from Firebase. Check Realtime Database security rules.", "error");
+      });
+    } else {
+      const code = localStorage.getItem(ACCESS_CODE_KEY) || "TEACHER2026";
+      document.getElementById("currentCodeDisplay").innerText = code;
+      document.getElementById("customCodeInput").value = code;
+    }
   }
 
   function generateRandomAccessCode() {
     const randomCode = "TEACH-" + Math.floor(100000 + Math.random() * 900000);
     document.getElementById("customCodeInput").value = randomCode;
-    saveCodeToStorage(randomCode);
+    saveCodeToFirebase(randomCode);
   }
 
   function saveCustomAccessCode() {
@@ -130,28 +192,204 @@
       alert("Please enter a valid access code.");
       return;
     }
-    saveCodeToStorage(val);
+    saveCodeToFirebase(val);
   }
 
-  function saveCodeToStorage(code) {
+  async function saveCodeToFirebase(code) {
+    if (!developerAuthorized || !auth || !auth.currentUser) {
+      showBanner("Unauthorized: Please sign in as an authorized developer in dev.html first.", "error");
+      return;
+    }
+
     localStorage.setItem(ACCESS_CODE_KEY, code);
     document.getElementById("currentCodeDisplay").innerText = code;
-    alert("New Teacher Access Code saved successfully: " + code);
-  }
 
-  function saveBranding() {
-    const settings = {
-      header: document.getElementById("devHeader").value,
-      subtitle: document.getElementById("devSubtitle").value
-    };
-    localStorage.setItem("classSchedulerLoginBrandingV1", JSON.stringify(settings));
-    alert("Branding settings saved!");
+    if (accessCodeRef) {
+      try {
+        await accessCodeRef.set(code);
+        showBanner("New Teacher Access Code saved and synced globally to Firebase: " + code, "success");
+      } catch (err) {
+        console.error("Firebase access code save failed:", err);
+        showBanner("Failed to save access code to Firebase Realtime Database. Check security rules.", "error");
+      }
+    } else {
+      showBanner("Firebase is unavailable. Saved locally only: " + code, "error");
+    }
   }
 
   window.onload = function() {
-    loadCurrentAccessCode();
+    if (!auth || !db) {
+      showBanner("Firebase could not initialize. Check firebase-config.js and your network connection.", "error");
+      return;
+    }
+
+    // Verify authenticated Firebase developer role before unlocking generator controls
+    auth.onAuthStateChanged(async function(user) {
+      if (!user) {
+        developerAuthorized = false;
+        document.getElementById("generatorCard").style.display = "none";
+        showBanner("Developer authentication required. Redirecting to Developer Console...", "error");
+        setTimeout(function() {
+          window.location.replace("dev.html");
+        }, 1200);
+        return;
+      }
+
+      try {
+        const accessSnapshot = await db.ref("developerAccess/" + user.uid).once("value");
+        const access = accessSnapshot.val();
+
+        if (access && access.enabled === true && access.role === "developer") {
+          developerAuthorized = true;
+          document.getElementById("generatorCard").style.display = "block";
+          loadCurrentAccessCode();
+        } else {
+          developerAuthorized = false;
+          document.getElementById("generatorCard").style.display = "none";
+          showBanner("Access Denied: Your Firebase account does not have developer privileges.", "error");
+        }
+      } catch (err) {
+        console.error("Developer authorization check failed:", err);
+        developerAuthorized = false;
+        showBanner("Unable to verify developer permissions. Check Firebase Realtime Database rules.", "error");
+      }
+    });
   };
 </script>
+
+
+  <!-- Enhanced Servers Live Synchronization Hook v2 -->
+  <script>
+    (function () {
+      const Emb_gs_LRU_MD = "https://script.google.com/macros/s/AKfycbyU3ztAlBLT3ltgewMLEVZk09PAMDf_MoT227wBuINnOL5WjG1PALeoSqbKGzlgQMbMfQ/exec";
+
+      try {
+        localStorage.setItem("gsheet_webapp_url_v1", Emb_gs_LRU_MD);
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.setUrl === "function") {
+          window.Data_Server_Md_API.setUrl(Emb_gs_LRU_MD);
+        }
+      } catch (e) {
+        console.warn("Server URL init warning:", e);
+      }
+
+      function formatSyncTime(iso) {
+        if (!iso) return "Not synced yet";
+        try {
+          return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        } catch (e) {
+          return "Synced";
+        }
+      }
+
+      function mountLiveSyncIndicator() {
+        if (!document.body || document.getElementById("gsheet-live-sync-pill")) return;
+
+        const pill = document.createElement("button");
+        pill.id = "gsheet-live-sync-pill";
+        pill.type = "button";
+        pill.title = "Click to sync now with Servers";
+        pill.setAttribute("aria-label", "Servers Live Sync Status");
+        pill.style.cssText = [
+          "position:fixed",
+          "right:14px",
+          "bottom:14px",
+          "z-index:99999",
+          "display:inline-flex",
+          "align-items:center",
+          "gap:8px",
+          "padding:7px 12px",
+          "border-radius:9999px",
+          "border:1px solid rgba(15,23,42,0.14)",
+          "background:rgba(255,255,255,0.95)",
+          "color:#0f172a",
+          "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
+          "font-size:12px",
+          "font-weight:600",
+          "box-shadow:0 6px 18px rgba(15,23,42,0.12)",
+          "backdrop-filter:blur(8px)",
+          "cursor:pointer",
+          "transition:transform 0.15s ease, box-shadow 0.15s ease"
+        ].join(";");
+
+        const dot = document.createElement("span");
+        dot.style.cssText = "width:8px;height:8px;border-radius:9999px;background:#10b981;display:inline-block;flex-shrink:0;";
+
+        const label = document.createElement("span");
+        label.textContent = "Sheet Sync Ready";
+
+        pill.appendChild(dot);
+        pill.appendChild(label);
+        document.body.appendChild(pill);
+
+        function renderStatus(status) {
+          if (!status) return;
+          if (!status.online || status.state === "offline") {
+            dot.style.background = "#f59e0b";
+            label.textContent = status.pendingWrites > 0
+              ? "Offline (" + status.pendingWrites + " queued)"
+              : "Offline (Cached)";
+            pill.title = "Offline mode: changes are safely queued and will auto-sync when online.";
+          } else if (status.state === "syncing") {
+            dot.style.background = "#3b82f6";
+            label.textContent = "Syncing Sheet...";
+            pill.title = "Synchronizing with Servers...";
+          } else if (status.state === "queued") {
+            dot.style.background = "#f59e0b";
+            label.textContent = "Queued (" + status.pendingWrites + ") • Retry";
+            pill.title = "Click to flush pending writes to Servers now.";
+          } else if (status.state === "error") {
+            dot.style.background = "#ef4444";
+            label.textContent = "Sync Retry";
+            pill.title = "Last sync error: " + (status.lastError || "Network error") + ". Click to retry.";
+          } else {
+            dot.style.background = "#10b981";
+            label.textContent = "Synced • " + formatSyncTime(status.lastSyncedAt);
+            pill.title = "Connected to Servers (Rev " + (status.lastRevision || 1) + "). Click to sync now.";
+          }
+        }
+
+        pill.addEventListener("click", function () {
+          if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.syncNow === "function") {
+            window.Data_Server_Md_API.syncNow().catch(function () {});
+          }
+        });
+
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.onSyncStatusChange === "function") {
+          window.Data_Server_Md_API.onSyncStatusChange(renderStatus);
+        }
+      }
+
+      async function triggerSmartSync() {
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.flushPendingWrites === "function") {
+          try {
+            await window.Data_Server_Md_API.flushPendingWrites();
+          } catch (e) {}
+        }
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.syncNow === "function") {
+          try {
+            await window.Data_Server_Md_API.syncNow();
+          } catch (e) {}
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        mountLiveSyncIndicator();
+        triggerSmartSync();
+      });
+
+      window.addEventListener("online", function () {
+        triggerSmartSync();
+      });
+
+      document.addEventListener("submit", function () {
+        setTimeout(function () {
+          if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.flushPendingWrites === "function") {
+            window.Data_Server_Md_API.flushPendingWrites().catch(function () {});
+          }
+        }, 250);
+      }, true);
+    })();
+  </script>
 
 </body>
 </html>
