@@ -2,32 +2,22 @@
 
     /*
       FIREBASE CONFIGURATION
+      Loaded from shared firebase-config.js.
       A Firebase web API key is not a password. Database Security Rules and
       Firebase Authentication must be configured correctly in the Firebase Console.
     */
-    const firebaseConfig = {
-      apiKey: "AIzaSyA2paUzz5cVQWEN8tmYLcOWpOaiXiuEfDA",
-      authDomain: "class-scheduler-webapp.firebaseapp.com",
-      databaseURL: "https://class-scheduler-webapp-default-rtdb.firebaseio.com",
-      projectId: "class-scheduler-webapp",
-      storageBucket: "class-scheduler-webapp.firebasestorage.app",
-      messagingSenderId: "1054299020306",
-      appId: "1:1054299020306:web:36515c6a0ddf0f585ecccb",
-      measurementId: "G-Q6DW3FX579"
-    };
 
     const BRANDING_KEY = "classSchedulerLoginBrandingV1";
+    const ACCESS_CODE_KEY = "dev_teacher_access_code";
     const NEXT_PAGE = "system.html";
 
-    // Master List of 35 Faculty Members for Family Name Auto-Matching
-    const FACULTY_TEACHERS = [
-      "LAPIZ", "AGUIRRE", "SANCHEZ", "RECILLA", "GALLARDO", "A. NACORDA", 
-      "CABILAN", "CABADING", "MONLEON", "VIVAS", "C. REYES", "PIAMONTE", 
-      "MIRANDA", "M. TORREFRANCA", "OLIVA", "ENTERO", "TUMULAK", "PELIGRO", 
-      "CORDOVA", "MORI", "TOPIA", "NAILON", "DAGATAN", "MONTES", "BAYATO", 
-      "CARTUCIANO", "NOBE", "A. F. GALLARDO", "R. Q. REYES", "SINADJAN", 
-      "DEGULACION", "GENTALLAN", "VILLAPANA", "JIMENEZ", "B. NACORDA"
-    ];
+    // Dynamic Faculty Roster (Populated from Firebase config/teachers with fallback to DEFAULT_FACULTY_TEACHERS)
+    let FACULTY_TEACHERS = typeof DEFAULT_FACULTY_TEACHERS !== "undefined"
+      ? [...DEFAULT_FACULTY_TEACHERS]
+      : [];
+
+    // Dynamic Teacher Registration Access Code (Synced from Firebase config/teacherAccessCode)
+    let activeCloudAccessCode = localStorage.getItem(ACCESS_CODE_KEY) || "";
 
     const loginForm = document.getElementById("loginForm");
     const teacherForm = document.getElementById("teacherForm");
@@ -59,6 +49,11 @@
       createAccountButton.disabled = isBusy;
       loginButton.textContent = isBusy && action === "login" ? "Signing in…" : "Log In";
       createAccountButton.textContent = isBusy && action === "create" ? "Creating account…" : "Create Account";
+
+      const teacherLoginBtn = document.getElementById("teacherLoginButton");
+      const teacherRegBtn = document.getElementById("teacherRegisterButton");
+      if (teacherLoginBtn) teacherLoginBtn.disabled = isBusy;
+      if (teacherRegBtn) teacherRegBtn.disabled = isBusy;
     }
 
     function isValidEmail(email) {
@@ -67,7 +62,7 @@
 
     /*
       ==========================================================================
-      TEACHER PORTAL & FAMILY NAME MATCHING ENGINE
+      TEACHER PORTAL & FAMILY NAME MATCHING ENGINE (FIREBASE AUTHENTICATED)
       ==========================================================================
     */
     function switchPortalMode(mode) {
@@ -114,20 +109,43 @@
       }
     }
 
-    function getRegisteredTeachers() {
-      try {
-        return JSON.parse(localStorage.getItem('registered_teacher_accounts_v1') || '[]');
-      } catch(e) {
-        return [];
+    async function fetchLatestDeveloperTeacherAccessCode() {
+      if (database) {
+        try {
+          const snapshot = await database.ref("config/teacherAccessCode").once("value");
+          const cloudCode = snapshot.val();
+          if (cloudCode && String(cloudCode).trim()) {
+            activeCloudAccessCode = String(cloudCode).trim();
+            localStorage.setItem(ACCESS_CODE_KEY, activeCloudAccessCode);
+          }
+        } catch (err) {
+          console.warn("Could not fetch live config/teacherAccessCode from Firebase:", err);
+        }
       }
+      return activeCloudAccessCode;
     }
 
-    function getDeveloperTeacherAccessCode() {
-      return localStorage.getItem("dev_teacher_access_code") || "TEACHER2026";
+    async function saveTeacherProfile(user, metadata) {
+      if (!database || !user) return;
+      const profileRef = database.ref("users/" + user.uid + "/profile");
+      await profileRef.update({
+        email: metadata.email,
+        fullName: metadata.fullName,
+        familyName: metadata.familyName,
+        matchedTeacher: metadata.matchedTeacher,
+        role: "teacher",
+        updatedAt: firebase.database.ServerValue.TIMESTAMP
+      });
     }
 
-    function handleTeacherRegisterAction() {
+    async function handleTeacherRegisterAction() {
       clearMessage();
+
+      if (!firebaseReady || !auth) {
+        showMessage("Firebase is not ready. Check the Firebase configuration and network connection.", "error");
+        return;
+      }
+
       const accessCodeField = document.getElementById("field-teacher-access-code");
       
       if (!isRegisteringTeacher) {
@@ -140,9 +158,9 @@
       }
 
       const accessCodeInput = document.getElementById("teacherAccessCode").value.trim();
-      const validCode = getDeveloperTeacherAccessCode();
+      const validCode = await fetchLatestDeveloperTeacherAccessCode();
 
-      // Feature: Access code enforcement logic
+      // Feature: Cloud-synced access code enforcement logic
       if (accessCodeInput !== validCode) {
         showMessage("Invalid Registration Access Code! Please request the access code generated in Developer Console.", "error");
         return;
@@ -150,7 +168,7 @@
 
       const fullName = document.getElementById("teacherFullname").value.trim();
       const email = document.getElementById("teacherEmail").value.trim().toLowerCase();
-      const password = document.getElementById("teacherPassword").value.trim();
+      const password = document.getElementById("teacherPassword").value;
 
       if (!fullName) {
         showMessage("Please enter your Full Name.", "error");
@@ -168,58 +186,89 @@
       const extracted = extractFamilyName(fullName);
       const matched = findMatchingFacultyProfile(extracted);
 
-      const accounts = getRegisteredTeachers();
-      if (accounts.some(acc => acc.email === email)) {
-        showMessage("An account with this email already exists. Click 'Log In to Timetable' instead.", "error");
+      setBusy(true, "teacher-register");
+      try {
+        // Create account securely via Firebase Authentication (no plaintext password stored in RTDB or localStorage)
+        const credential = await auth.createUserWithEmailAndPassword(email, password);
+        const user = credential.user;
+
+        // Store only non-sensitive metadata under users/{uid}/profile
+        await saveTeacherProfile(user, {
+          email: email,
+          fullName: fullName,
+          familyName: extracted,
+          matchedTeacher: matched
+        });
+
+        sessionStorage.setItem("user_role", "teacher");
+        sessionStorage.setItem("active_teacher_name", fullName);
+        sessionStorage.setItem("active_teacher_matched", matched);
+        sessionStorage.setItem("user_authenticated", "true");
+
+        showMessage("Teacher account registered! Redirecting to your personal schedule…", "success");
+        setTimeout(() => { redirectToApp(); }, 1000);
+      } catch (error) {
+        showMessage(friendlyAuthError(error, true), "error");
+        setBusy(false);
+      }
+    }
+
+    async function handleTeacherLoginAction() {
+      clearMessage();
+
+      if (!firebaseReady || !auth) {
+        showMessage("Firebase is not ready. Check the Firebase configuration and network connection.", "error");
         return;
       }
 
-      const newAccount = {
-        fullName: fullName,
-        email: email,
-        password: password,
-        familyName: extracted,
-        matchedTeacher: matched,
-        createdAt: new Date().toISOString()
-      };
-
-      accounts.push(newAccount);
-      localStorage.setItem('registered_teacher_accounts_v1', JSON.stringify(accounts));
-
-      if (database) {
-        database.ref('teacherAccounts').push(newAccount).catch(err => console.warn("Firebase teacher account sync notice:", err));
-      }
-
-      sessionStorage.setItem("active_teacher_name", fullName);
-      sessionStorage.setItem("active_teacher_matched", matched);
-      sessionStorage.setItem("user_authenticated", "true");
-
-      showMessage("Teacher account registered! Redirecting to your personal schedule…", "success");
-      setTimeout(() => { redirectToApp(); }, 1200);
-    }
-
-    function handleTeacherLoginAction() {
-      clearMessage();
       const email = document.getElementById("teacherEmail").value.trim().toLowerCase();
-      const password = document.getElementById("teacherPassword").value.trim();
+      const password = document.getElementById("teacherPassword").value;
 
       if (!isValidEmail(email) || !password) {
         showMessage("Please enter your teacher email and password.", "error");
         return;
       }
 
-      const accounts = getRegisteredTeachers();
-      const account = accounts.find(acc => acc.email === email && acc.password === password);
+      setBusy(true, "teacher-login");
+      try {
+        const credential = await auth.signInWithEmailAndPassword(email, password);
+        const user = credential.user;
 
-      if (account) {
-        sessionStorage.setItem("active_teacher_name", account.fullName);
-        sessionStorage.setItem("active_teacher_matched", account.matchedTeacher);
+        let fullName = document.getElementById("teacherFullname").value.trim();
+        let matchedTeacher = "";
+
+        if (database && user) {
+          const profileSnap = await database.ref("users/" + user.uid + "/profile").once("value");
+          const profile = profileSnap.val();
+          if (profile) {
+            fullName = profile.fullName || fullName || email;
+            matchedTeacher = profile.matchedTeacher || findMatchingFacultyProfile(extractFamilyName(fullName));
+          }
+        }
+
+        if (!fullName) fullName = email;
+        if (!matchedTeacher) {
+          matchedTeacher = findMatchingFacultyProfile(extractFamilyName(fullName));
+        }
+
+        // Ensure teacher profile metadata exists under users/{uid}/profile
+        await saveTeacherProfile(user, {
+          email: email,
+          fullName: fullName,
+          familyName: extractFamilyName(fullName),
+          matchedTeacher: matchedTeacher
+        });
+
+        sessionStorage.setItem("user_role", "teacher");
+        sessionStorage.setItem("active_teacher_name", fullName);
+        sessionStorage.setItem("active_teacher_matched", matchedTeacher);
         sessionStorage.setItem("user_authenticated", "true");
 
-        showMessage("Welcome back, " + account.fullName + "! Redirecting to timetable…", "success");
-        setTimeout(() => { redirectToApp(); }, 1000);
-      } else {
-        showMessage("Invalid teacher credentials. Please check your email and password or click 'Register New Teacher Account'.", "error");
+        showMessage("Welcome back, " + fullName + "! Redirecting to timetable…", "success");
+        setTimeout(() => { redirectToApp(); }, 800);
+      } catch (error) {
+        showMessage(friendlyAuthError(error, false), "error");
+        setBusy(false);
       }
     }
 
@@ -257,11 +306,12 @@
         : "Unable to sign in. Check your connection and Database settings, then try again.";
     }
 
-    async function saveUserProfile(user, email) {
+    async function saveAdminProfile(user, email) {
       if (!database || !user) return;
       const profileRef = database.ref("users/" + user.uid + "/profile");
       await profileRef.update({
         email: email,
+        role: "admin",
         updatedAt: firebase.database.ServerValue.TIMESTAMP
       });
     }
@@ -278,7 +328,7 @@
       clearMessage();
 
       if (!firebaseReady) {
-        showMessage("Firebase is not ready. Check the Firebase configuration in login.html.", "error");
+        showMessage("Firebase is not ready. Check the Firebase configuration in index.html.", "error");
         return;
       }
 
@@ -299,11 +349,29 @@
       setBusy(true, "login");
       try {
         const credential = await auth.signInWithEmailAndPassword(email, password);
-        try {
-          await saveUserProfile(credential.user, email);
-        } catch (profileError) {
-          console.warn("Could not update the user's profile in Realtime Database.", profileError);
+        const user = credential.user;
+
+        // Verify role from Firebase Realtime Database users/{uid}/profile
+        let resolvedRole = "admin";
+        if (database && user) {
+          const snap = await database.ref("users/" + user.uid + "/profile").once("value");
+          const profile = snap.val();
+          if (profile && profile.role === "teacher") {
+            resolvedRole = "teacher";
+            sessionStorage.setItem("active_teacher_name", profile.fullName || email);
+            sessionStorage.setItem("active_teacher_matched", profile.matchedTeacher || findMatchingFacultyProfile(extractFamilyName(profile.fullName || "")));
+          } else {
+            sessionStorage.removeItem("active_teacher_name");
+            sessionStorage.removeItem("active_teacher_matched");
+            try {
+              await saveAdminProfile(user, email);
+            } catch (profileError) {
+              console.warn("Could not update the admin profile in Realtime Database.", profileError);
+            }
+          }
         }
+
+        sessionStorage.setItem("user_role", resolvedRole);
         redirectToApp();
       } catch (error) {
         showMessage(friendlyAuthError(error, false), "error");
@@ -317,7 +385,7 @@
       clearMessage();
 
       if (!firebaseReady) {
-        showMessage("Firebase is not ready. Check the Firebase configuration in login.html.", "error");
+        showMessage("Firebase is not ready. Check the Firebase configuration in newadmin.html.", "error");
         return;
       }
 
@@ -335,14 +403,15 @@
         return;
       }
 
-      const confirmed = window.confirm("Create a new account for email \"" + email + "\"? Use this only if self-registration is permitted by your school.");
+      const confirmed = window.confirm("Create a new admin account for email \"" + email + "\"? Use this only if permitted by your school.");
       if (!confirmed) return;
 
       setBusy(true, "create");
       try {
         const credential = await auth.createUserWithEmailAndPassword(email, password);
         try {
-          await saveUserProfile(credential.user, email);
+          await saveAdminProfile(credential.user, email);
+          sessionStorage.setItem("user_role", "admin");
           showMessage("Account created successfully. Opening the scheduler…", "success");
         } catch (profileError) {
           console.warn("Account created, but the profile could not be saved to Realtime Database.", profileError);
@@ -446,8 +515,8 @@
     loadBranding();
 
     try {
-      if (typeof firebase === "undefined") {
-        throw new Error("Firebase SDK could not be loaded.");
+      if (typeof firebase === "undefined" || typeof firebaseConfig === "undefined") {
+        throw new Error("Firebase SDK or firebase-config.js could not be loaded.");
       }
 
       if (!firebase.apps.length) {
@@ -456,6 +525,30 @@
       auth = firebase.auth();
       database = firebase.database();
       firebaseReady = true;
+
+      // Clean up legacy plaintext teacher passwords from browser localStorage if present
+      localStorage.removeItem("registered_teacher_accounts_v1");
+
+      // Realtime Firebase Listener for Cloud Teacher Registration Access Code (config/teacherAccessCode)
+      database.ref("config/teacherAccessCode").on("value", function(snapshot) {
+        const cloudCode = snapshot.val();
+        if (cloudCode && String(cloudCode).trim()) {
+          activeCloudAccessCode = String(cloudCode).trim();
+          localStorage.setItem(ACCESS_CODE_KEY, activeCloudAccessCode);
+        }
+      });
+
+      // Realtime Firebase Listener for Dynamic Faculty Roster (config/teachers)
+      database.ref('config/teachers').on('value', function(snapshot) {
+        const cloudTeachers = snapshot.val();
+        if (cloudTeachers && Array.isArray(cloudTeachers)) {
+          FACULTY_TEACHERS = cloudTeachers;
+          livePreviewTeacherMatch();
+        } else if (cloudTeachers && typeof cloudTeachers === 'object') {
+          FACULTY_TEACHERS = Object.values(cloudTeachers);
+          livePreviewTeacherMatch();
+        }
+      });
 
       // Realtime Firebase Listener for Cloud Branding Sync
       database.ref('appBranding').on('value', function(snapshot) {
@@ -466,9 +559,24 @@
         }
       });
 
-      // If an authenticated session already exists, skip the login screen.
-      auth.onAuthStateChanged(function (user) {
-        if ((user || sessionStorage.getItem("active_teacher_name")) && !isRedirecting) {
+      // If an authenticated Firebase session already exists, restore profile metadata and redirect.
+      auth.onAuthStateChanged(async function (user) {
+        if (user && !isRedirecting) {
+          try {
+            const snap = await database.ref("users/" + user.uid + "/profile").once("value");
+            const profile = snap.val();
+            if (profile && profile.role === "teacher") {
+              sessionStorage.setItem("user_role", "teacher");
+              sessionStorage.setItem("active_teacher_name", profile.fullName || user.email);
+              sessionStorage.setItem("active_teacher_matched", profile.matchedTeacher || findMatchingFacultyProfile(extractFamilyName(profile.fullName || "")));
+            } else {
+              sessionStorage.setItem("user_role", "admin");
+              sessionStorage.removeItem("active_teacher_name");
+              sessionStorage.removeItem("active_teacher_matched");
+            }
+          } catch (err) {
+            console.warn("Could not read user profile during session check:", err);
+          }
           redirectToApp();
         }
       });
