@@ -7,6 +7,181 @@
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Standalone Offline Tailwind CSS Core Script (Aligned with system.html for offline resilience) -->
+  <script>
+    /* Standalone Offline Tailwind-like utility generator */
+    (function() {
+      const style = document.createElement('style');
+      style.textContent = `
+        *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #e2e8f0; }
+        html { line-height: 1.5; -webkit-text-size-adjust: 100%; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; }
+        body { margin: 0; line-height: inherit; }
+        .bg-slate-50 { background-color: #f8fafc; }
+        .bg-slate-100 { background-color: #f1f5f9; }
+        .bg-slate-200 { background-color: #e2e8f0; }
+        .bg-slate-300 { background-color: #cbd5e1; }
+        .bg-slate-700 { background-color: #334155; }
+        .bg-slate-800 { background-color: #1e293b; }
+        .bg-slate-900 { background-color: #0f172a; }
+        .bg-slate-950 { background-color: #020617; }
+        .bg-indigo-50 { background-color: #eef2ff; }
+        .bg-indigo-100 { background-color: #e0e7ff; }
+        .bg-indigo-600 { background-color: #4f46e5; }
+        .bg-indigo-700 { background-color: #4338ca; }
+        .bg-blue-50 { background-color: #eff6ff; }
+        .bg-blue-100 { background-color: #dbeafe; }
+        .bg-amber-50 { background-color: #fffbeb; }
+        .bg-amber-100 { background-color: #fef3c7; }
+        .bg-amber-500 { background-color: #f59e0b; }
+        .bg-emerald-50 { background-color: #ecfdf5; }
+        .bg-emerald-100 { background-color: #d1fae5; }
+        .bg-emerald-500 { background-color: #10b981; }
+        .bg-emerald-600 { background-color: #059669; }
+        .bg-rose-50 { background-color: #fff1f2; }
+        .bg-rose-100 { background-color: #ffe4e6; }
+        .bg-rose-600 { background-color: #e11d48; }
+        .bg-rose-700 { background-color: #be123c; }
+        .bg-white { background-color: #ffffff; }
+        .text-white { color: #ffffff; }
+        .text-slate-200 { color: #e2e8f0; }
+        .text-slate-400 { color: #94a3b8; }
+        .text-slate-500 { color: #64748b; }
+        .text-slate-600 { color: #475569; }
+        .text-slate-700 { color: #334155; }
+        .text-slate-800 { color: #1e293b; }
+        .text-slate-900 { color: #0f172a; }
+        .text-slate-950 { color: #020617; }
+        .text-indigo-500 { color: #6366f1; }
+        .text-indigo-600 { color: #4f46e5; }
+        .text-blue-700 { color: #1d4ed8; }
+        .text-amber-300 { color: #fde047; }
+        .text-amber-400 { color: #fbbf24; }
+        .text-amber-500 { color: #f59e0b; }
+        .text-amber-600 { color: #d97706; }
+        .text-amber-800 { color: #92400e; }
+        .text-emerald-400 { color: #34d399; }
+        .text-emerald-700 { color: #047857; }
+        .text-rose-500 { color: #f43f5e; }
+        .text-rose-600 { color: #e11d48; }
+        .text-rose-700 { color: #be123c; }
+        .border { border-width: 1px; }
+        .border-t { border-top-width: 1px; }
+        .border-b { border-bottom-width: 1px; }
+        .border-b-4 { border-bottom-width: 4px; }
+        .border-slate-200 { border-color: #e2e8f0; }
+        .border-slate-300 { border-color: #cbd5e1; }
+        .border-slate-700 { border-color: #334155; }
+        .border-slate-800 { border-color: #1e293b; }
+        .border-amber-200 { border-color: #fde68a; }
+        .border-amber-400 { border-color: #fbbf24; }
+        .border-emerald-200 { border-color: #a7f3d0; }
+        .border-rose-200 { border-color: #fecdd3; }
+        .flex { display: flex; }
+        .inline-flex { display: inline-flex; }
+        .grid { display: grid; }
+        .hidden { display: none !important; }
+        .flex-col { flex-direction: column; }
+        .flex-wrap { flex-wrap: wrap; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .justify-center { justify-content: center; }
+        .justify-end { justify-content: flex-end; }
+        .flex-1 { flex: 1 1 0%; }
+        .shrink-0 { flex-shrink: 0; }
+        .w-full { width: 100%; }
+        .w-12 { width: 3rem; }
+        .w-14 { width: 3.5rem; }
+        .w-16 { width: 4rem; }
+        .h-10 { height: 2.5rem; }
+        .h-12 { height: 3rem; }
+        .h-16 { height: 4rem; }
+        .min-h-screen { min-height: 100vh; }
+        .max-w-md { max-width: 28rem; }
+        .max-w-7xl { max-width: 80rem; }
+        .max-h-64 { max-height: 16rem; }
+        .overflow-y-auto { overflow-y: auto; }
+        .overflow-x-auto { overflow-x: auto; }
+        .p-2 { padding: 0.5rem; }
+        .p-2\.5 { padding: 0.625rem; }
+        .p-3 { padding: 0.75rem; }
+        .p-4 { padding: 1rem; }
+        .p-5 { padding: 1.25rem; }
+        .p-6 { padding: 1.5rem; }
+        .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+        .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+        .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+        .px-4 { padding-left: 1rem; padding-right: 1rem; }
+        .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+        .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+        .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+        .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+        .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+        .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+        .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+        .pt-2 { padding-top: 0.5rem; }
+        .pt-4 { padding-top: 1rem; }
+        .mb-1 { margin-bottom: 0.25rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .mb-3 { margin-bottom: 0.75rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .mb-6 { margin-bottom: 1.5rem; }
+        .mt-0\.5 { margin-top: 0.125rem; }
+        .mt-1 { margin-top: 0.25rem; }
+        .mt-4 { margin-top: 1rem; }
+        .mt-6 { margin-top: 1.5rem; }
+        .mr-1\.5 { margin-right: 0.375rem; }
+        .mr-2 { margin-right: 0.5rem; }
+        .mx-auto { margin-left: auto; margin-right: auto; }
+        .space-x-2 > :not([hidden]) ~ :not([hidden]) { margin-left: 0.5rem; }
+        .space-x-3 > :not([hidden]) ~ :not([hidden]) { margin-left: 0.75rem; }
+        .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+        .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+        .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+        .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.5rem; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-3 { gap: 0.75rem; }
+        .gap-4 { gap: 1rem; }
+        .gap-6 { gap: 1.5rem; }
+        .rounded-lg { border-radius: 0.5rem; }
+        .rounded-xl { border-radius: 0.75rem; }
+        .rounded-2xl { border-radius: 1rem; }
+        .rounded-full { border-radius: 9999px; }
+        .font-medium { font-weight: 500; }
+        .font-semibold { font-weight: 600; }
+        .font-bold { font-weight: 700; }
+        .font-mono { font-family: monospace; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+        .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+        .text-base { font-size: 1rem; line-height: 1.5rem; }
+        .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+        .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+        .text-center { text-align: center; }
+        .text-left { text-align: left; }
+        .uppercase { text-transform: uppercase; }
+        .tracking-wider { letter-spacing: 0.05em; }
+        .tracking-widest { letter-spacing: 0.1em; }
+        .sticky { position: sticky; }
+        .fixed { position: fixed; }
+        .top-0 { top: 0; }
+        .bottom-5 { bottom: 1.25rem; }
+        .right-5 { right: 1.25rem; }
+        .z-50 { z-index: 50; }
+        .overflow-hidden { overflow: hidden; }
+        .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        @media (min-width: 1024px) {
+          .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+          .lg\:col-span-7 { grid-column: span 7 / span 7; }
+          .lg\:col-span-5 { grid-column: span 5 / span 5; }
+          .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+      `;
+      document.head.appendChild(style);
+    })();
+  </script>
   
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -15,6 +190,9 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <!-- Consolidated Shared Servers Server Configuration -->
+  <script src="firebase-config.js"></script>
 
   <style>
     body {
@@ -110,7 +288,7 @@
           <span class="p-2.5 bg-amber-500 text-slate-950 rounded-xl text-lg font-bold"><i class="fa-solid fa-sliders"></i></span>
           <div>
             <h3 class="font-bold text-slate-900 text-sm sm:text-base">Branding & System Customization Engine</h3>
-            <p class="text-xs text-slate-600">Changes configured here dynamically sync to the login screen and Firebase Cloud Database as you type.</p>
+            <p class="text-xs text-slate-600">Changes configured here dynamically sync to the login screen and Servers Cloud Server as you type.</p>
           </div>
         </div>
 
@@ -121,7 +299,21 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Developer Console Sub-Navigation Tabs -->
+      <div class="flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 card-shadow">
+        <button type="button" id="dev-tab-btn-branding" onclick="switchDevConsoleTab('branding')" class="flex-1 py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-900 text-amber-400 transition">
+          <i class="fa-solid fa-palette mr-1.5"></i> Branding & Quick Links
+        </button>
+        <button type="button" id="dev-tab-btn-roster" onclick="switchDevConsoleTab('roster')" class="flex-1 py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+          <i class="fa-solid fa-users-gear mr-1.5"></i> Faculty & Section Roster (Server Config)
+        </button>
+        <button type="button" id="dev-tab-btn-sheets" onclick="switchDevConsoleTab('sheets')" class="flex-1 py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+          <i class="fa-solid fa-table mr-1.5"></i> Server Server & Sync Guide
+        </button>
+      </div>
+
+      <!-- TAB 1: BRANDING & QUICK LINKS -->
+      <div id="dev-panel-branding" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         <!-- Form Panel Column -->
         <div class="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200 card-shadow">
@@ -218,26 +410,273 @@
             <p class="text-xs text-slate-500 mb-4">Open the developer maintenance screen or use these reserved spaces for future system upgrades.</p>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <!-- Link Button 1: Redirect to the dev.html screen -->
-              <a href="generator.html" class="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 transition shadow-sm" aria-label="Open Developer Maintenance Console">
+              <!-- Link Button 1: Redirect to the generator.html screen -->
+              <a href="generator.html" class="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 transition shadow-sm" aria-label="Open Access Code Generator">
                 <i class="fa-solid fa-screwdriver-wrench mr-2"></i> Access code Generator
               </a>
 
-              <!-- Link Button 2: Reserved for a future upgrade -->
-              <a href="newadmin.html" class="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 transition shadow-sm" aria-label="Open Developer Maintenance Console">
+              <!-- Link Button 2: Redirect to newadmin.html -->
+              <a href="newadmin.html" class="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 transition shadow-sm" aria-label="Create New Admin User">
                 <i class="fa-solid fa-screwdriver-wrench mr-2"></i> Create New Admin User
               </a>
 
-              <!-- Link Button 3: Reserved for a future upgrade -->
-              <a href="#" onclick="event.preventDefault();" aria-disabled="true" title="Reserved for a future upgrade" class="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-bold text-slate-500 bg-slate-100 border border-slate-200 cursor-not-allowed opacity-80">
-                <i class="fa-solid fa-layer-group mr-2"></i> Future Upgrade 2
-              </a>
+              <!-- Link Button 3: Open Server Server & Sync Guide Tab -->
+              <button type="button" onclick="switchDevConsoleTab('sheets')" class="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-sm">
+                <i class="fa-solid fa-table mr-2"></i> Server Sync Guide
+              </button>
 
               <!-- Link Button 4: Reserved for a future upgrade -->
               <a href="#" onclick="event.preventDefault();" aria-disabled="true" title="Reserved for a future upgrade" class="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-bold text-slate-500 bg-slate-100 border border-slate-200 cursor-not-allowed opacity-80">
                 <i class="fa-solid fa-rocket mr-2"></i> Future Upgrade 3
               </a>
             </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TAB 2: FACULTY & SECTION ROSTER MANAGEMENT (Server config/teachers & config/sections) -->
+      <div id="dev-panel-roster" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Faculty Roster Card -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 card-shadow space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 flex items-center">
+                <i class="fa-solid fa-chalkboard-user text-indigo-500 mr-2"></i> Faculty Roster (<span id="roster-teacher-count">0</span>)
+              </h3>
+              <p class="text-xs text-slate-500">Synced with Server tab: <code>config_teachers</code></p>
+            </div>
+            <button type="button" onclick="seedDefaultRoster('teachers')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition">
+              <i class="fa-solid fa-rotate-left mr-1"></i> Seed Defaults
+            </button>
+          </div>
+
+          <form onsubmit="handleAddTeacherRoster(event)" class="flex gap-2">
+            <input type="text" id="new-teacher-name" required placeholder="e.g. DELA CRUZ or A. SANTOS" class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold uppercase focus:ring-2 focus:ring-indigo-500 outline-none">
+            <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition shadow-sm">
+              <i class="fa-solid fa-plus mr-1"></i> Add Teacher
+            </button>
+          </form>
+
+          <div id="roster-teacher-list" class="max-h-64 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-slate-50">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Sections Roster Card -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 card-shadow space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 flex items-center">
+                <i class="fa-solid fa-school text-amber-500 mr-2"></i> Class Sections (<span id="roster-section-count">0</span>)
+              </h3>
+              <p class="text-xs text-slate-500">Synced with Server tab: <code>config_sections</code></p>
+            </div>
+            <button type="button" onclick="seedDefaultRoster('sections')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition">
+              <i class="fa-solid fa-rotate-left mr-1"></i> Seed Defaults
+            </button>
+          </div>
+
+          <form onsubmit="handleAddSectionRoster(event)" class="flex flex-wrap sm:flex-nowrap gap-2">
+            <input type="text" id="new-section-name" required placeholder="e.g. STEM 4" class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold uppercase focus:ring-2 focus:ring-amber-500 outline-none">
+            <select id="new-section-track" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+              <option value="ACADEMIC">ACADEMIC</option>
+              <option value="TVL">TVL</option>
+            </select>
+            <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-sm">
+              <i class="fa-solid fa-plus mr-1"></i> Add Section
+            </button>
+          </form>
+
+          <div id="roster-section-list" class="max-h-64 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-slate-50">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TAB 3: GOOGLE SHEET SERVER CONNECTION & COMPLETE SYNCHRONIZATION GUIDE -->
+      <div id="dev-panel-sheets" class="hidden space-y-6">
+
+        <!-- Live Server Server Connection & Full Dataset Sync Control Card -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 card-shadow space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 flex items-center">
+                <i class="fa-solid fa-cloud-arrow-up text-emerald-600 mr-2"></i> Servers Server Endpoint & Dataset Synchronization
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">Connect your deployed Google Apps Script Web App URL to synchronize all system datasets in real time.</p>
+            </div>
+            <span id="gsheet-connection-badge" class="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+              Checking Server Status...
+            </span>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Google Apps Script Web App URL</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="url" id="gsheet-webapp-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
+                <button type="button" onclick="handleSaveGoogleSheetUrl()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs font-bold rounded-xl transition shadow-sm">
+                  <i class="fa-solid fa-link mr-1.5"></i> Save URL
+                </button>
+                <button type="button" onclick="handleTestGoogleSheetConnection()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition shadow-sm">
+                  <i class="fa-solid fa-plug-circle-check mr-1.5"></i> Test Connection
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button type="button" onclick="handlePushAllDatasetsToGoogleSheet()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-md flex items-center">
+                <i class="fa-solid fa-upload mr-2"></i> Push All Datasets to Server
+              </button>
+              <button type="button" onclick="handlePullAllDatasetsFromGoogleSheet()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold rounded-xl transition flex items-center">
+                <i class="fa-solid fa-download mr-2"></i> Pull All Datasets from Server
+              </button>
+            </div>
+
+            <div id="gsheet-sync-log" class="hidden p-3 rounded-xl text-xs font-medium border"></div>
+          </div>
+
+          <!-- Synchronized Datasets Mapping Table -->
+          <div class="pt-4 border-t border-slate-200">
+            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">Synchronized Datasets Overview (All 7 Server Tabs)</h4>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-900 text-white">
+                  <tr>
+                    <th class="p-3 font-bold">Server Tab Name</th>
+                    <th class="p-3 font-bold">Application Dataset / Path</th>
+                    <th class="p-3 font-bold">Columns Stored</th>
+                    <th class="p-3 font-bold">Sync Behavior</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 bg-white">
+                  <tr>
+                    <td class="p-3 font-mono font-bold text-indigo-600">scheduleData</td>
+                    <td class="p-3">Class Timetable Slots (<code>system.html</code>)</td>
+                    <td class="p-3 font-mono text-slate-600">id, section, day, time, subject, teacher, room</td>
+                    <td class="p-3">Auto-synced on add, edit, delete, drag-and-drop, auto-solve, Excel/JSON import</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-mono font-bold text-indigo-600">appBranding</td>
+                    <td class="p-3">School Branding & Theme (<code>dev.html</code>, <code>index.html</code>)</td>
+                    <td class="p-3 font-mono text-slate-600">key, value (header, subtitle, logoUrl, footer, colors)</td>
+                    <td class="p-3">Live synced across login & admin screens</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-mono font-bold text-indigo-600">config_teachers</td>
+                    <td class="p-3">Faculty Roster (<code>config/teachers</code>)</td>
+                    <td class="p-3 font-mono text-slate-600">teacherName</td>
+                    <td class="p-3">Auto-synced when adding, removing, or seeding teachers</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-mono font-bold text-indigo-600">config_sections</td>
+                    <td class="p-3">Sections & Tracks (<code>config/sections</code>)</td>
+                    <td class="p-3 font-mono text-slate-600">name, track (ACADEMIC / TVL)</td>
+                    <td class="p-3">Auto-synced when adding, removing, or seeding sections</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-mono font-bold text-indigo-600">config_settings</td>
+                    <td class="p-3">Teacher Access Code (<code>config/teacherAccessCode</code>)</td>
+                    <td class="p-3 font-mono text-slate-600">key, value</td>
+                    <td class="p-3">Synced from <code>generator.html</code> and verified on teacher signup</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-mono font-bold text-indigo-600">users</td>
+                    <td class="p-3">Admin & Teacher Accounts (<code>users/{uid}/profile</code>)</td>
+                    <td class="p-3 font-mono text-slate-600">uid, email, passwordHash, role, fullName, familyName, matchedTeacher, updatedAt</td>
+                    <td class="p-3">SHA-256 salted password hashes; synced on login & registration</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-mono font-bold text-indigo-600">developerAccess</td>
+                    <td class="p-3">Developer Privileges (<code>developerAccess/{uid}</code>)</td>
+                    <td class="p-3 font-mono text-slate-600">uid, email, enabled, role</td>
+                    <td class="p-3">Managed directly inside Servers for maximum security</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Complete Step-by-Step Server Synchronization Guide -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 card-shadow space-y-5">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center">
+              <i class="fa-solid fa-book-open text-amber-500 mr-2"></i> Step-by-Step Guide: How to Synchronize All Datasets with Servers
+            </h3>
+            <p class="text-xs text-slate-500 mt-1">Follow every step below to set up your Server as the live backend server for the entire Grade 12 Class Scheduling System.</p>
+          </div>
+
+          <div class="space-y-4 text-xs text-slate-700">
+
+            <!-- Step 1 -->
+            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+              <h4 class="font-bold text-sm text-slate-900">Step 1: Create a New Google Spreadsheet</h4>
+              <p>Open <strong>Servers</strong> (<code>sheets.google.com</code>) and create a new blank spreadsheet. Name it something clear such as <code>Grade 12 Class Scheduler Database</code>. You do not need to create tabs manually—the script in Step 3 will create all 7 tabs and column headers automatically.</p>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+              <h4 class="font-bold text-sm text-slate-900">Step 2: Open Google Apps Script</h4>
+              <p>Inside your Google Spreadsheet menu bar, click <strong>Extensions → Apps Script</strong>. A new Apps Script editor tab will open with a default file named <code>Code.gs</code>.</p>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+              <h4 class="font-bold text-sm text-slate-900">Step 3: Paste <code>Code.gs</code> and Initialize All 7 Dataset Tabs</h4>
+              <ol class="space-y-1 pl-4" style="list-style-type: decimal;">
+                <li>Delete any placeholder code in <code>Code.gs</code> and paste the complete <strong>Google Apps Script Backend (<code>Code.gs</code>)</strong> code.</li>
+                <li>Click the <strong>Save</strong> icon (or press <code>Ctrl + S</code>).</li>
+                <li>In the toolbar dropdown next to <em>Debug</em>, select the function <code>initializeAllSheets</code> and click <strong>Run</strong>.</li>
+                <li>When prompted for permissions, click <strong>Review Permissions → Choose your Google account → Advanced → Go to (project name) → Allow</strong>.</li>
+                <li>Return to your Server tab and confirm that all 7 tabs were created: <code>scheduleData</code>, <code>appBranding</code>, <code>config_teachers</code>, <code>config_sections</code>, <code>config_settings</code>, <code>users</code>, and <code>developerAccess</code>.</li>
+                <li>Verify that the default developer account (<code>dev@school.edu</code> / <code>DevAdmin2026!</code>) was automatically added to the <code>users</code> and <code>developerAccess</code> tabs.</li>
+              </ol>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+              <h4 class="font-bold text-sm text-slate-900">Step 4: Deploy Google Apps Script as a Web App Server</h4>
+              <ol class="space-y-1 pl-4" style="list-style-type: decimal;">
+                <li>In the Apps Script editor, click <strong>Deploy → New deployment</strong>.</li>
+                <li>Click the gear icon beside <em>Select type</em> and choose <strong>Web app</strong>.</li>
+                <li>Set <strong>Description</strong> to <code>Class Scheduler Servers API v1</code>.</li>
+                <li>Set <strong>Execute as</strong> to <strong>Me (your Google account)</strong>.</li>
+                <li>Set <strong>Who has access</strong> to <strong>Anyone</strong> (required so browser clients can send GET/POST sync requests without CORS errors).</li>
+                <li>Click <strong>Deploy</strong> and copy the generated <strong>Web app URL</strong> (it starts with <code>https://script.google.com/macros/s/.../exec</code>).</li>
+              </ol>
+            </div>
+
+            <!-- Step 5 -->
+            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+              <h4 class="font-bold text-sm text-slate-900">Step 5: Connect the Web App URL to Your Application</h4>
+              <ol class="space-y-1 pl-4" style="list-style-type: decimal;">
+                <li>Paste the copied Web App URL into the <strong>Google Apps Script Web App URL</strong> field at the top of this tab and click <strong>Save URL</strong>.</li>
+                <li>Click <strong>Test Connection</strong> to verify that the badge turns green (<code>Connected to Servers Server</code>).</li>
+                <li>For permanent deployment across all devices and browsers, also paste that exact same URL into <code>firebase-config.js</code> on the line <code>webAppUrl: "https://script.google.com/macros/s/.../exec"</code>.</li>
+              </ol>
+            </div>
+
+            <!-- Step 6 -->
+            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+              <h4 class="font-bold text-sm text-slate-900">Step 6: Synchronize All Datasets (Push & Pull)</h4>
+              <ol class="space-y-1 pl-4" style="list-style-type: decimal;">
+                <li>Click <strong>Push All Datasets to Server</strong> above to immediately upload your current Branding settings, 35 Faculty Teachers, 21 Class Sections, Teacher Access Code, and all Class Schedule Slots into their corresponding Server tabs.</li>
+                <li>Open your Google Spreadsheet and confirm the rows are populated in every tab.</li>
+                <li>From this point forward, every change made in <code>system.html</code>, <code>dev.html</code>, <code>generator.html</code>, <code>index.html</code>, or <code>newadmin.html</code> automatically synchronizes with Servers and polls for updates every 15 seconds.</li>
+                <li>If you edit rows directly inside Servers, click <strong>Pull All Datasets from Server</strong> (or reload any page) to fetch the latest spreadsheet values immediately.</li>
+              </ol>
+            </div>
+
+            <!-- Step 7 -->
+            <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
+              <h4 class="font-bold text-sm text-amber-800">Step 7: Managing Admin & Developer Roles Safely in Servers</h4>
+              <p class="text-slate-700">To promote a registered user to <strong>Admin</strong>, open the <code>users</code> tab in Servers and change their <code>role</code> column from <code>teacher</code> to <code>admin</code>. To grant <strong>Developer Console</strong> access, add their <code>uid</code> and <code>email</code> to the <code>developerAccess</code> tab with <code>enabled = TRUE</code> and <code>role = developer</code>. Never edit the <code>passwordHash</code> column manually.</p>
+            </div>
+
           </div>
         </div>
 
@@ -262,37 +701,34 @@
     const BRANDING_STORAGE_KEY = "classSchedulerLoginBrandingV1";
 
     // SECURITY SETUP REQUIRED BEFORE DEPLOYMENT:
-    // 1. Enable Email/Password in Firebase Authentication and create the developer account.
-    // 2. In Realtime Database, create developerAccess/{that Firebase user's UID} with:
-    //    { "enabled": true, "role": "developer" }
-    // 3. Set strict Realtime Database Security Rules. Never allow public writes to appBranding.
-    // 4. Do not store raw passwords or reusable password hashes in Realtime Database.
-    // --- FIREBASE CONFIGURATION ---
-    const firebaseConfig = {
-      apiKey: "AIzaSyA2paUzz5cVQWEN8tmYLcOWpOaiXiuEfDA",
-      authDomain: "class-scheduler-webapp.firebaseapp.com",
-      databaseURL: "https://class-scheduler-webapp-default-rtdb.firebaseio.com",
-      projectId: "class-scheduler-webapp",
-      storageBucket: "class-scheduler-webapp.firebasestorage.app",
-      messagingSenderId: "1054299020306",
-      appId: "1:1054299020306:web:36515c6a0ddf0f585ecccb",
-      measurementId: "G-Q6DW3FX579"
-    };
+    // 1. Deploy Code.gs in Servers Apps Script and run initializeAllSheets().
+    // 2. Manage developerAccess rows directly inside the Server developerAccess tab:
+    //    uid | email | TRUE | developer
+    // 3. Passwords are stored only as salted SHA-256 hashes in the users sheet.
 
-    // Firebase References
+    // Backend References (Initialized using Servers Server Adapter in firebase-config.js)
     let db = null;
     let auth = null;
     let brandingRef = null;
+    let teachersConfigRef = null;
+    let sectionsConfigRef = null;
+
+    let managedTeachers = [...DEFAULT_FACULTY_TEACHERS];
+    let managedSections = [...DEFAULT_SCHOOL_SECTIONS];
 
     try {
-      if (typeof firebase !== 'undefined') {
-        firebase.initializeApp(firebaseConfig);
+      if (typeof firebase !== 'undefined' && typeof firebaseConfig !== 'undefined') {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
         db = firebase.database();
         auth = firebase.auth();
         brandingRef = db.ref('appBranding');
+        teachersConfigRef = db.ref('config/teachers');
+        sectionsConfigRef = db.ref('config/sections');
       }
     } catch(e) {
-      console.warn("Firebase not loaded on dev.html", e);
+      console.warn("Backend not loaded on dev.html", e);
     }
 
     // Default Configuration Object
@@ -306,14 +742,6 @@
     };
 
     // --- SECURE DEVELOPER AUTHENTICATION ---
-    // IMPORTANT:
-    // Do NOT store developer passwords as plain text in Firebase Realtime Database.
-    // Firebase Authentication securely verifies the email/password credential.
-    // Realtime Database stores only the authorization record:
-    // developerAccess/{uid} = { enabled: true, role: "developer" }
-    // Configure strict Firebase Security Rules so only authorized developers can
-    // read/write appBranding and users can read only their own developerAccess record.
-
     let developerAuthorized = false;
 
     // Session Verification
@@ -321,12 +749,12 @@
       showAuthCard();
 
       if (!auth || !db) {
-        showAuthError("Firebase could not initialize. Check the Firebase configuration and network connection.");
+        showAuthError("Server adapter could not initialize. Check firebase-config.js and your network connection.");
         return;
       }
 
       // Never trust sessionStorage as proof of developer authorization.
-      // Re-check Firebase identity and the developer role on every page load.
+      // Re-check identity and the developer role on every page load.
       auth.onAuthStateChanged(async function(user) {
         if (!user) {
           developerAuthorized = false;
@@ -348,14 +776,14 @@
             sessionStorage.removeItem("dev_authenticated");
             await auth.signOut();
             showAuthCard();
-            showAuthError("This Firebase account is not authorized to access the Developer Maintenance Console.");
+            showAuthError("This account is not authorized to access the Developer Maintenance Console.");
           }
         } catch (err) {
           console.error("Developer authorization check failed:", err);
           developerAuthorized = false;
           sessionStorage.removeItem("dev_authenticated");
           showAuthCard();
-          showAuthError("Unable to verify developer permissions. Check Firebase Realtime Database rules and your network connection.");
+          showAuthError("Unable to verify developer permissions. Check your Server Web App URL and network connection.");
         }
       });
     };
@@ -368,7 +796,7 @@
       const pass = document.getElementById("dev-password").value;
 
       if (!auth || !db) {
-        showAuthError("Firebase Authentication or Realtime Database is unavailable.");
+        showAuthError("Authentication or Server database is unavailable.");
         return;
       }
 
@@ -379,16 +807,13 @@
       }
 
       try {
-        // Firebase Authentication verifies the password; it is never stored in RTDB.
         const credential = await auth.signInWithEmailAndPassword(email, pass);
         const user = credential.user;
 
         if (!user) {
-          throw new Error("Firebase Authentication did not return a user.");
+          throw new Error("Authentication did not return a user.");
         }
 
-        // A valid Firebase account is not automatically a developer.
-        // Verify the explicit developer role stored in Realtime Database.
         const accessSnapshot = await db.ref("developerAccess/" + user.uid).once("value");
         const access = accessSnapshot.val();
 
@@ -410,15 +835,11 @@
         developerAuthorized = false;
         sessionStorage.removeItem("dev_authenticated");
 
-        let message = "Developer sign-in failed. Verify your email and password.";
+        let message = (err && err.message) || "Developer sign-in failed. Verify your email and password.";
         if (err && (err.code === "auth/invalid-credential" ||
                     err.code === "auth/user-not-found" ||
                     err.code === "auth/wrong-password")) {
-          message = "Invalid developer email or password.";
-        } else if (err && err.code === "auth/too-many-requests") {
-          message = "Too many sign-in attempts. Please wait before trying again.";
-        } else if (err && err.code === "auth/operation-not-allowed") {
-          message = "Email/password sign-in is not enabled in Firebase Authentication.";
+          message = err.message || "Invalid developer email or password.";
         } else if (err && err.code === "auth/network-request-failed") {
           message = "Network error. Check your internet connection and try again.";
         }
@@ -448,7 +869,7 @@
           await auth.signOut();
         }
       } catch (err) {
-        console.error("Firebase sign-out failed:", err);
+        console.error("Sign-out failed:", err);
       }
 
       showAuthCard();
@@ -468,6 +889,328 @@
       document.getElementById("dev-auth-card").classList.add("hidden");
       document.getElementById("dev-dashboard").classList.remove("hidden");
       loadBrandingSettings();
+      initRosterListeners();
+      initGoogleSheetSettingsUI();
+    }
+
+    // --- DEVELOPER CONSOLE SUB-TABS ---
+    function switchDevConsoleTab(tab) {
+      const brandingPanel = document.getElementById("dev-panel-branding");
+      const rosterPanel = document.getElementById("dev-panel-roster");
+      const sheetsPanel = document.getElementById("dev-panel-sheets");
+      const brandingBtn = document.getElementById("dev-tab-btn-branding");
+      const rosterBtn = document.getElementById("dev-tab-btn-roster");
+      const sheetsBtn = document.getElementById("dev-tab-btn-sheets");
+
+      const activeClass = "flex-1 py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-900 text-amber-400 transition";
+      const inactiveClass = "flex-1 py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition";
+
+      brandingPanel.classList.add("hidden");
+      rosterPanel.classList.add("hidden");
+      sheetsPanel.classList.add("hidden");
+      brandingBtn.className = inactiveClass;
+      rosterBtn.className = inactiveClass;
+      sheetsBtn.className = inactiveClass;
+
+      if (tab === "roster") {
+        rosterPanel.classList.remove("hidden");
+        rosterBtn.className = activeClass;
+      } else if (tab === "sheets") {
+        sheetsPanel.classList.remove("hidden");
+        sheetsBtn.className = activeClass;
+        initGoogleSheetSettingsUI();
+      } else {
+        brandingPanel.classList.remove("hidden");
+        brandingBtn.className = activeClass;
+      }
+    }
+
+    // --- GOOGLE SHEET SERVER SETTINGS & FULL DATASET SYNC ENGINE ---
+    function initGoogleSheetSettingsUI() {
+      if (typeof window.Data_Server_Md_API === "undefined") return;
+      const input = document.getElementById("gsheet-webapp-url-input");
+      const badge = document.getElementById("gsheet-connection-badge");
+      const currentUrl = window.Data_Server_Md_API.getUrl();
+
+      if (input) input.value = currentUrl || "";
+      if (badge) {
+        if (currentUrl) {
+          badge.className = "px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200";
+          badge.innerText = "Server URL Configured";
+        } else {
+          badge.className = "px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200";
+          badge.innerText = "Not Connected (Local Mode)";
+        }
+      }
+    }
+
+    function setGoogleSheetSyncLog(message, type) {
+      const logEl = document.getElementById("gsheet-sync-log");
+      if (!logEl) return;
+      logEl.classList.remove("hidden");
+      if (type === "success") {
+        logEl.className = "p-3 rounded-xl text-xs font-medium border bg-emerald-50 border-emerald-200 text-emerald-700";
+      } else if (type === "error") {
+        logEl.className = "p-3 rounded-xl text-xs font-medium border bg-rose-50 border-rose-200 text-rose-700";
+      } else {
+        logEl.className = "p-3 rounded-xl text-xs font-medium border bg-blue-50 border-slate-200 text-blue-700";
+      }
+      logEl.innerText = message;
+    }
+
+    function handleSaveGoogleSheetUrl() {
+      const input = document.getElementById("gsheet-webapp-url-input");
+      const url = (input && input.value || "").trim();
+      if (!url.startsWith("https://script.google.com/")) {
+        setGoogleSheetSyncLog("Invalid URL. It must start with https://script.google.com/macros/s/...", "error");
+        showToast("Please enter a valid Google Apps Script Web App URL.", "warning");
+        return;
+      }
+      window.Data_Server_Md_API.setUrl(url);
+      initGoogleSheetSettingsUI();
+      setGoogleSheetSyncLog("Google Apps Script Web App URL saved. Click 'Test Connection' to verify.", "success");
+      showToast("Server Web App URL saved!", "success");
+    }
+
+    async function handleTestGoogleSheetConnection() {
+      const badge = document.getElementById("gsheet-connection-badge");
+      try {
+        setGoogleSheetSyncLog("Testing connection to Servers server...", "info");
+        const res = await window.Data_Server_Md_API.testConnection();
+        if (badge) {
+          badge.className = "px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200";
+          badge.innerText = "Connected to Servers Server";
+        }
+        setGoogleSheetSyncLog("Connected successfully: " + (res.server || "Servers API") + " (" + (res.timestamp || "OK") + ")", "success");
+        showToast("Servers server connection verified!", "success");
+      } catch (err) {
+        if (badge) {
+          badge.className = "px-3 py-1.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-200";
+          badge.innerText = "Connection Failed";
+        }
+        setGoogleSheetSyncLog("Connection failed: " + (err.message || err), "error");
+        showToast("Could not connect to Servers server.", "warning");
+      }
+    }
+
+    async function handlePushAllDatasetsToGoogleSheet() {
+      if (!developerAuthorized) return;
+      try {
+        setGoogleSheetSyncLog("Pushing all datasets (scheduleData, appBranding, teachers, sections, teacherAccessCode) to Servers...", "info");
+        let localSchedule = [];
+        try {
+          localSchedule = JSON.parse(localStorage.getItem("g12_school_schedule_2026") || "[]");
+        } catch (e) {
+          localSchedule = [];
+        }
+
+        const datasets = {
+          scheduleData: Array.isArray(localSchedule) ? localSchedule : [],
+          appBranding: getCurrentSettingsFromInputs(),
+          teachers: managedTeachers && managedTeachers.length ? managedTeachers : [...DEFAULT_FACULTY_TEACHERS],
+          sections: managedSections && managedSections.length ? managedSections : [...DEFAULT_SCHOOL_SECTIONS],
+          teacherAccessCode: localStorage.getItem("dev_teacher_access_code") || "TEACHER2026"
+        };
+
+        const res = await window.Data_Server_Md_API.pushAllDatasets(datasets);
+        setGoogleSheetSyncLog("All datasets synchronized to Servers! (" + (res.timestamp || "Success") + ")", "success");
+        showToast("All datasets pushed to Server successfully!", "success");
+      } catch (err) {
+        console.error(err);
+        setGoogleSheetSyncLog("Push failed: " + (err.message || err), "error");
+        showToast("Failed to push datasets to Server.", "warning");
+      }
+    }
+
+    async function handlePullAllDatasetsFromGoogleSheet() {
+      if (!developerAuthorized) return;
+      try {
+        setGoogleSheetSyncLog("Pulling latest datasets from Servers...", "info");
+        const res = await window.Data_Server_Md_API.pullAllDatasets();
+        const ds = (res && res.datasets) || {};
+        if (Array.isArray(ds.teachers)) managedTeachers = ds.teachers;
+        if (Array.isArray(ds.sections)) managedSections = ds.sections;
+        renderRosterLists();
+        loadBrandingSettings();
+        setGoogleSheetSyncLog(
+          "Pulled from Servers: " +
+          ((ds.scheduleData && ds.scheduleData.length) || 0) + " schedule slots, " +
+          ((ds.teachers && ds.teachers.length) || 0) + " teachers, " +
+          ((ds.sections && ds.sections.length) || 0) + " sections.",
+          "success"
+        );
+        showToast("All datasets pulled from Server!", "success");
+      } catch (err) {
+        console.error(err);
+        setGoogleSheetSyncLog("Pull failed: " + (err.message || err), "error");
+        showToast("Failed to pull datasets from Server.", "warning");
+      }
+    }
+
+    // --- FACULTY & SECTION ROSTER MANAGEMENT (Server config/teachers & config/sections) ---
+    function escapeDevHTML(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function initRosterListeners() {
+      if (!teachersConfigRef || !sectionsConfigRef) return;
+
+      teachersConfigRef.on("value", async (snapshot) => {
+        const val = snapshot.val();
+        if (val && Array.isArray(val)) {
+          managedTeachers = val;
+        } else if (val && typeof val === "object") {
+          managedTeachers = Object.values(val);
+        } else {
+          managedTeachers = [...DEFAULT_FACULTY_TEACHERS];
+          await teachersConfigRef.set(managedTeachers).catch(e => console.warn("Initial teachers seed skipped:", e));
+        }
+        renderRosterLists();
+      });
+
+      sectionsConfigRef.on("value", async (snapshot) => {
+        const val = snapshot.val();
+        if (val && Array.isArray(val)) {
+          managedSections = val;
+        } else if (val && typeof val === "object") {
+          managedSections = Object.values(val);
+        } else {
+          managedSections = [...DEFAULT_SCHOOL_SECTIONS];
+          await sectionsConfigRef.set(managedSections).catch(e => console.warn("Initial sections seed skipped:", e));
+        }
+        renderRosterLists();
+      });
+    }
+
+    function renderRosterLists() {
+      const teacherListEl = document.getElementById("roster-teacher-list");
+      const sectionListEl = document.getElementById("roster-section-list");
+      document.getElementById("roster-teacher-count").innerText = managedTeachers.length;
+      document.getElementById("roster-section-count").innerText = managedSections.length;
+
+      teacherListEl.innerHTML = managedTeachers.map((t, idx) => `
+        <div class="px-3.5 py-2 flex items-center justify-between text-xs hover:bg-white transition">
+          <span class="font-bold text-slate-800">${escapeDevHTML(t)}</span>
+          <button type="button" onclick="removeTeacherFromRoster(${idx})" class="text-rose-600 hover:text-rose-800 font-bold px-2 py-0.5 rounded hover:bg-rose-50 transition">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+      `).join('');
+
+      sectionListEl.innerHTML = managedSections.map((s, idx) => {
+        const badge = s.track === "TVL"
+          ? "bg-amber-100 text-amber-800"
+          : "bg-blue-100 text-blue-700";
+        return `
+          <div class="px-3.5 py-2 flex items-center justify-between text-xs hover:bg-white transition">
+            <div class="flex items-center space-x-2">
+              <span class="font-bold text-slate-800">${escapeDevHTML(s.name)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">${escapeDevHTML(s.track)}</span>
+            </div>
+            <button type="button" onclick="removeSectionFromRoster(${idx})" class="text-rose-600 hover:text-rose-800 font-bold px-2 py-0.5 rounded hover:bg-rose-50 transition">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handleAddTeacherRoster(e) {
+      e.preventDefault();
+      if (!developerAuthorized || !teachersConfigRef) return;
+
+      const input = document.getElementById("new-teacher-name");
+      const name = input.value.trim().toUpperCase();
+      if (!name) return;
+
+      if (managedTeachers.includes(name)) {
+        showToast("Teacher already exists in roster.", "warning");
+        return;
+      }
+
+      const updated = [...managedTeachers, name];
+      try {
+        await teachersConfigRef.set(updated);
+        input.value = "";
+        showToast(`Added ${name} to Server faculty roster.`, "success");
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to update Server faculty roster.", "warning");
+      }
+    }
+
+    async function removeTeacherFromRoster(index) {
+      if (!developerAuthorized || !teachersConfigRef) return;
+      const target = managedTeachers[index];
+      if (!confirm(`Remove teacher "${target}" from the system roster?`)) return;
+
+      const updated = managedTeachers.filter((_, i) => i !== index);
+      try {
+        await teachersConfigRef.set(updated);
+        showToast(`Removed ${target} from faculty roster.`, "info");
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to remove teacher.", "warning");
+      }
+    }
+
+    async function handleAddSectionRoster(e) {
+      e.preventDefault();
+      if (!developerAuthorized || !sectionsConfigRef) return;
+
+      const nameInput = document.getElementById("new-section-name");
+      const trackSelect = document.getElementById("new-section-track");
+      const name = nameInput.value.trim().toUpperCase();
+      const track = trackSelect.value;
+
+      if (!name) return;
+      if (managedSections.some(s => s.name.toUpperCase() === name)) {
+        showToast("Section already exists in roster.", "warning");
+        return;
+      }
+
+      const updated = [...managedSections, { name, track }];
+      try {
+        await sectionsConfigRef.set(updated);
+        nameInput.value = "";
+        showToast(`Added section ${name} (${track}) to Server.`, "success");
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to update Server sections.", "warning");
+      }
+    }
+
+    async function removeSectionFromRoster(index) {
+      if (!developerAuthorized || !sectionsConfigRef) return;
+      const target = managedSections[index];
+      if (!confirm(`Remove section "${target.name}" from the system roster?`)) return;
+
+      const updated = managedSections.filter((_, i) => i !== index);
+      try {
+        await sectionsConfigRef.set(updated);
+        showToast(`Removed section ${target.name}.`, "info");
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to remove section.", "warning");
+      }
+    }
+
+    async function seedDefaultRoster(type) {
+      if (!developerAuthorized) return;
+      if (type === "teachers" && teachersConfigRef) {
+        if (!confirm("Reset faculty list in Server back to the default 35 teachers?")) return;
+        await teachersConfigRef.set([...DEFAULT_FACULTY_TEACHERS]);
+        showToast("Default faculty roster restored to Server.", "success");
+      } else if (type === "sections" && sectionsConfigRef) {
+        if (!confirm("Reset sections list in Server back to the default 21 sections?")) return;
+        await sectionsConfigRef.set([...DEFAULT_SCHOOL_SECTIONS]);
+        showToast("Default sections roster restored to Server.", "success");
+      }
     }
 
     // Get current input configuration values
@@ -505,16 +1248,20 @@
       updateLivePreview();
     }
 
-    // Live Input Handler - Triggers live preview & cross-window sync in real-time
+    // Live Input Handler - Triggers live preview & debounced Server sync
+    let liveSyncTimer = null;
     function handleLiveInputSync() {
       updateLivePreview();
       
       const settings = getCurrentSettingsFromInputs();
       localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(settings));
 
-      // Sync to Firebase Database if online
+      // Debounced sync to Servers server if online
       if (brandingRef) {
-        brandingRef.set(settings).catch(err => console.warn("Firebase live sync warn:", err));
+        clearTimeout(liveSyncTimer);
+        liveSyncTimer = setTimeout(() => {
+          brandingRef.set(settings).catch(err => console.warn("Server live sync warn:", err));
+        }, 500);
       }
     }
 
@@ -569,17 +1316,17 @@
       localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(settings));
       localStorage.setItem("dev_branding_settings", JSON.stringify(settings));
 
-      // Sync to Firebase Database only after verified developer authentication.
+      // Sync to Servers Server only after verified developer authentication.
       if (brandingRef) {
         try {
           await brandingRef.set(settings);
-          showToast("School Logo & Branding saved and synchronized to Cloud Database!", "success");
+          showToast("School Logo & Branding saved and synchronized to Servers!", "success");
         } catch (err) {
-          console.error("Firebase save error:", err);
-          showToast("Saved locally, but Firebase synchronization failed.", "warning");
+          console.error("Server save error:", err);
+          showToast("Saved locally, but Server synchronization failed.", "warning");
         }
       } else {
-        showToast("Saved locally only. Firebase is unavailable.", "warning");
+        showToast("Saved locally only. Server server is unavailable.", "warning");
       }
     }
 
@@ -587,7 +1334,6 @@
       if (confirm("Reset all branding options to default system properties?")) {
         localStorage.removeItem(BRANDING_STORAGE_KEY);
         localStorage.removeItem("dev_branding_settings");
-        if (brandingRef) brandingRef.remove();
         loadBrandingSettings();
         handleSaveBranding(null);
         showToast("Branding reset to system defaults.", "info");
@@ -617,5 +1363,139 @@
       }, 3500);
     }
   </script>
+
+  <!-- Enhanced Servers Live Synchronization Hook v2 -->
+  <script>
+    (function () {
+      const Emb_gs_LRU_MD = "https://script.google.com/macros/s/AKfycbyU3ztAlBLT3ltgewMLEVZk09PAMDf_MoT227wBuINnOL5WjG1PALeoSqbKGzlgQMbMfQ/exec";
+
+      try {
+        localStorage.setItem("gsheet_webapp_url_v1", Emb_gs_LRU_MD);
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.setUrl === "function") {
+          window.Data_Server_Md_API.setUrl(Emb_gs_LRU_MD);
+        }
+      } catch (e) {
+        console.warn("Server URL init warning:", e);
+      }
+
+      function formatSyncTime(iso) {
+        if (!iso) return "Not synced yet";
+        try {
+          return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        } catch (e) {
+          return "Synced";
+        }
+      }
+
+      function mountLiveSyncIndicator() {
+        if (!document.body || document.getElementById("gsheet-live-sync-pill")) return;
+
+        const pill = document.createElement("button");
+        pill.id = "gsheet-live-sync-pill";
+        pill.type = "button";
+        pill.title = "Click to sync now with Servers";
+        pill.setAttribute("aria-label", "Servers Live Sync Status");
+        pill.style.cssText = [
+          "position:fixed",
+          "right:14px",
+          "bottom:14px",
+          "z-index:99999",
+          "display:inline-flex",
+          "align-items:center",
+          "gap:8px",
+          "padding:7px 12px",
+          "border-radius:9999px",
+          "border:1px solid rgba(15,23,42,0.14)",
+          "background:rgba(255,255,255,0.95)",
+          "color:#0f172a",
+          "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
+          "font-size:12px",
+          "font-weight:600",
+          "box-shadow:0 6px 18px rgba(15,23,42,0.12)",
+          "backdrop-filter:blur(8px)",
+          "cursor:pointer",
+          "transition:transform 0.15s ease, box-shadow 0.15s ease"
+        ].join(";");
+
+        const dot = document.createElement("span");
+        dot.style.cssText = "width:8px;height:8px;border-radius:9999px;background:#10b981;display:inline-block;flex-shrink:0;";
+
+        const label = document.createElement("span");
+        label.textContent = "Sheet Sync Ready";
+
+        pill.appendChild(dot);
+        pill.appendChild(label);
+        document.body.appendChild(pill);
+
+        function renderStatus(status) {
+          if (!status) return;
+          if (!status.online || status.state === "offline") {
+            dot.style.background = "#f59e0b";
+            label.textContent = status.pendingWrites > 0
+              ? "Offline (" + status.pendingWrites + " queued)"
+              : "Offline (Cached)";
+            pill.title = "Offline mode: changes are safely queued and will auto-sync when online.";
+          } else if (status.state === "syncing") {
+            dot.style.background = "#3b82f6";
+            label.textContent = "Syncing Sheet...";
+            pill.title = "Synchronizing with Servers...";
+          } else if (status.state === "queued") {
+            dot.style.background = "#f59e0b";
+            label.textContent = "Queued (" + status.pendingWrites + ") • Retry";
+            pill.title = "Click to flush pending writes to Servers now.";
+          } else if (status.state === "error") {
+            dot.style.background = "#ef4444";
+            label.textContent = "Sync Retry";
+            pill.title = "Last sync error: " + (status.lastError || "Network error") + ". Click to retry.";
+          } else {
+            dot.style.background = "#10b981";
+            label.textContent = "Synced • " + formatSyncTime(status.lastSyncedAt);
+            pill.title = "Connected to Servers (Rev " + (status.lastRevision || 1) + "). Click to sync now.";
+          }
+        }
+
+        pill.addEventListener("click", function () {
+          if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.syncNow === "function") {
+            window.Data_Server_Md_API.syncNow().catch(function () {});
+          }
+        });
+
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.onSyncStatusChange === "function") {
+          window.Data_Server_Md_API.onSyncStatusChange(renderStatus);
+        }
+      }
+
+      async function triggerSmartSync() {
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.flushPendingWrites === "function") {
+          try {
+            await window.Data_Server_Md_API.flushPendingWrites();
+          } catch (e) {}
+        }
+        if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.syncNow === "function") {
+          try {
+            await window.Data_Server_Md_API.syncNow();
+          } catch (e) {}
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        mountLiveSyncIndicator();
+        triggerSmartSync();
+      });
+
+      window.addEventListener("online", function () {
+        triggerSmartSync();
+      });
+
+      document.addEventListener("submit", function () {
+        setTimeout(function () {
+          if (window.Data_Server_Md_API && typeof window.Data_Server_Md_API.flushPendingWrites === "function") {
+            window.Data_Server_Md_API.flushPendingWrites().catch(function () {});
+          }
+        }, 250);
+      }, true);
+    })();
+  </script>
+
 </body>
 </html>
