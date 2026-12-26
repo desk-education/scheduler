@@ -1,59 +1,74 @@
 // --- FIREBASE REALTIME DATABASE & AUTH CONFIGURATION ---
-    const firebaseConfig = {
-      apiKey: "AIzaSyA2paUzz5cVQWEN8tmYLcOWpOaiXiuEfDA",
-      authDomain: "class-scheduler-webapp.firebaseapp.com",
-      databaseURL: "https://class-scheduler-webapp-default-rtdb.firebaseio.com",
-      projectId: "class-scheduler-webapp",
-      storageBucket: "class-scheduler-webapp.firebasestorage.app",
-      messagingSenderId: "1054299020306",
-      appId: "1:1054299020306:web:36515c6a0ddf0f585ecccb",
-      measurementId: "G-Q6DW3FX579"
-    };
+    // Loaded from shared firebase-config.js
 
     // Initialize Firebase Services
     let db = null;
+    let auth = null;
     let scheduleRef = null;
+    let teachersConfigRef = null;
+    let sectionsConfigRef = null;
+    let accessCodeConfigRef = null;
     let isFirebaseActive = false;
 
+    const ACCESS_CODE_KEY = "dev_teacher_access_code";
+    let activeCloudAccessCode = localStorage.getItem(ACCESS_CODE_KEY) || "TEACHER2026";
+
     try {
-      if (typeof firebase !== "undefined") {
-        firebase.initializeApp(firebaseConfig);
+      if (typeof firebase !== "undefined" && typeof firebaseConfig !== "undefined") {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
         db = firebase.database();
+        auth = firebase.auth();
         scheduleRef = db.ref('scheduleData');
+        teachersConfigRef = db.ref('config/teachers');
+        sectionsConfigRef = db.ref('config/sections');
+        accessCodeConfigRef = db.ref('config/teacherAccessCode');
         isFirebaseActive = true;
       }
     } catch(e) {
       console.warn("Firebase failed to initialize. Falling back to LocalStorage mode.", e);
     }
 
-    // Explicit Session Guard Check
+    // Clean up legacy plaintext teacher passwords from browser localStorage if present
+    localStorage.removeItem("registered_teacher_accounts_v1");
+
+    // Explicit Session Guard Check (Strictly relies on Firebase Authentication & users/{uid}/profile)
     if (typeof firebase !== "undefined" && firebase.auth) {
-      firebase.auth().onAuthStateChanged(function(user) {
-        if (!user && !sessionStorage.getItem("user_authenticated") && sessionStorage.getItem("user_role") !== "admin" && !sessionStorage.getItem("active_teacher_name")) {
-          window.location.replace("login.html");
+      firebase.auth().onAuthStateChanged(async function(user) {
+        if (!user) {
+          sessionStorage.removeItem("user_role");
+          sessionStorage.removeItem("user_name");
+          sessionStorage.removeItem("user_authenticated");
+          sessionStorage.removeItem("active_teacher_name");
+          sessionStorage.removeItem("active_teacher_matched");
+          window.location.replace("index.html");
+          return;
+        }
+
+        // Sync role and teacher metadata from Firebase Realtime Database users/{uid}/profile
+        if (db) {
+          try {
+            const profileSnap = await db.ref("users/" + user.uid + "/profile").once("value");
+            const profile = profileSnap.val();
+            if (profile && profile.role === "teacher") {
+              sessionStorage.setItem("user_role", "teacher");
+              sessionStorage.setItem("active_teacher_name", profile.fullName || user.email);
+              sessionStorage.setItem("active_teacher_matched", profile.matchedTeacher || findMatchingFacultyProfile(extractFamilyName(profile.fullName || "")));
+            } else {
+              sessionStorage.setItem("user_role", "admin");
+              sessionStorage.removeItem("active_teacher_name");
+              sessionStorage.removeItem("active_teacher_matched");
+            }
+            checkActiveTeacherSession();
+            applyRoleRestrictions();
+          } catch (err) {
+            console.warn("Could not verify user profile from Realtime Database:", err);
+          }
         }
       });
-    }
-
-    // --- DIRECT ADMIN ACCESS LOGIN HANDLER (RESTRICTED WITH ADMIN PASSWORD PROMPT) ---
-    function loginAsAdminDirectly() {
-      // Feature: Restrict direct admin access via password validation prompt
-      const adminPass = prompt("Administrator Verification Required:\nPlease enter Admin Master Password to switch account role:");
-      if (adminPass === null) return; // User cancelled prompt
-
-      if (adminPass.trim() === "admin123" || adminPass.trim() === "admin") {
-        sessionStorage.setItem("user_role", "admin");
-        sessionStorage.setItem("user_name", "System Administrator");
-        sessionStorage.setItem("user_authenticated", "true");
-        sessionStorage.removeItem("active_teacher_name");
-        sessionStorage.removeItem("active_teacher_matched");
-        applyRoleRestrictions();
-        showToast("Signed in as Administrator with full system control.", "success");
-        switchTab('master');
-      } else {
-        alert("Access Denied: Incorrect Administrative Master Password.");
-        showToast("Incorrect Admin Password provided.", "warning");
-      }
+    } else {
+      window.location.replace("index.html");
     }
 
     // --- AUTHENTICATION & CHANGE USER HANDLER ---
@@ -86,6 +101,7 @@
       'wand2': `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.21 1.21 0 0 0 1.72 0L21.64 5.36a1.21 1.21 0 0 0 0-1.72Z"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/></svg>`,
       'upload': `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>`,
       'download': `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`,
+      'file-spreadsheet': `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg>`,
       'printer': `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>`,
       'menu': `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>`,
       'chevron-down': `<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`,
@@ -122,40 +138,15 @@
 
     // --- DATA & APP STATE ENGINE ---
     
-    // Master List of 21 Sections
-    const SECTIONS = [
-      { name: "ARTS & DESIGN", track: "ACADEMIC" },
-      { name: "ABM 1", track: "ACADEMIC" },
-      { name: "ABM 2", track: "ACADEMIC" },
-      { name: "ABM 3", track: "ACADEMIC" },
-      { name: "GAS 1", track: "ACADEMIC" },
-      { name: "HUMSS 1", track: "ACADEMIC" },
-      { name: "HUMSS 2", track: "ACADEMIC" },
-      { name: "HUMSS 3", track: "ACADEMIC" },
-      { name: "HUMSS 4", track: "ACADEMIC" },
-      { name: "HUMSS 5", track: "ACADEMIC" },
-      { name: "STEM 1", track: "ACADEMIC" },
-      { name: "STEM 2", track: "ACADEMIC" },
-      { name: "STEM 3", track: "ACADEMIC" },
-      { name: "HE 1", track: "TVL" },
-      { name: "HE 2", track: "TVL" },
-      { name: "HEI 1", track: "TVL" },
-      { name: "HEI 2", track: "TVL" },
-      { name: "HI 1", track: "TVL" },
-      { name: "HI 2", track: "TVL" },
-      { name: "HI 3", track: "TVL" },
-      { name: "HI 4", track: "TVL" }
-    ];
+    // Master List of Sections (Synced with Firebase config/sections, seeded from firebase-config.js)
+    let SECTIONS = typeof DEFAULT_SCHOOL_SECTIONS !== "undefined"
+      ? [...DEFAULT_SCHOOL_SECTIONS]
+      : [];
 
-    // Exactly 35 Teachers (Removed UNASSIGNED from count)
-    const TEACHERS = [
-      "LAPIZ", "AGUIRRE", "SANCHEZ", "RECILLA", "GALLARDO", "A. NACORDA", 
-      "CABILAN", "CABADING", "MONLEON", "VIVAS", "C. REYES", "PIAMONTE", 
-      "MIRANDA", "M. TORREFRANCA", "OLIVA", "ENTERO", "TUMULAK", "PELIGRO", 
-      "CORDOVA", "MORI", "TOPIA", "NAILON", "DAGATAN", "MONTES", "BAYATO", 
-      "CARTUCIANO", "NOBE", "A. F. GALLARDO", "R. Q. REYES", "SINADJAN", 
-      "DEGULACION", "GENTALLAN", "VILLAPANA", "JIMENEZ", "B. NACORDA"
-    ];
+    // Teachers Roster (Synced with Firebase config/teachers, seeded from firebase-config.js)
+    let TEACHERS = typeof DEFAULT_FACULTY_TEACHERS !== "undefined"
+      ? [...DEFAULT_FACULTY_TEACHERS]
+      : [];
 
     /* 
       ==========================================================================
@@ -184,6 +175,13 @@
 
     const INSTRUCTIONAL_SLOTS = TIME_SLOTS_CONFIG.filter(s => !s.isBreak).map(s => s.label);
     const DAYS = ["MON", "TUE", "WED", "THU", "FRI"];
+    const DAY_FULL_NAMES = {
+      MON: "Monday",
+      TUE: "Tuesday",
+      WED: "Wednesday",
+      THU: "Thursday",
+      FRI: "Friday"
+    };
 
     // Fully pre-generated deterministic seed schedule mapped to the updated time slots
     let rawSeedSchedule = [
@@ -259,6 +257,7 @@
     // Initialize App
     window.onload = function() {
       populateSelectOptions();
+      loadDynamicConfigRoster();
       loadScheduleData();
       checkActiveTeacherSession();
       applyRoleRestrictions();
@@ -275,30 +274,74 @@
       });
     };
 
+    // --- REALTIME FIREBASE CONFIG ROSTER & ACCESS CODE SYNC ---
+    function loadDynamicConfigRoster() {
+      if (!isFirebaseActive) return;
+
+      if (accessCodeConfigRef) {
+        accessCodeConfigRef.on('value', (snapshot) => {
+          const cloudCode = snapshot.val();
+          if (cloudCode && String(cloudCode).trim()) {
+            activeCloudAccessCode = String(cloudCode).trim();
+            localStorage.setItem(ACCESS_CODE_KEY, activeCloudAccessCode);
+          }
+        });
+      }
+
+      if (teachersConfigRef) {
+        teachersConfigRef.on('value', (snapshot) => {
+          const data = snapshot.val();
+          if (data && Array.isArray(data)) {
+            TEACHERS = data;
+          } else if (data && typeof data === 'object') {
+            TEACHERS = Object.values(data);
+          } else {
+            TEACHERS = [...DEFAULT_FACULTY_TEACHERS];
+            teachersConfigRef.set(TEACHERS).catch(err => console.warn("Teachers seed notice:", err));
+          }
+          populateSelectOptions();
+          applyRoleRestrictions();
+          updateDashboardStats();
+          renderCurrentTab();
+        });
+      }
+
+      if (sectionsConfigRef) {
+        sectionsConfigRef.on('value', (snapshot) => {
+          const data = snapshot.val();
+          if (data && Array.isArray(data)) {
+            SECTIONS = data;
+          } else if (data && typeof data === 'object') {
+            SECTIONS = Object.values(data);
+          } else {
+            SECTIONS = [...DEFAULT_SCHOOL_SECTIONS];
+            sectionsConfigRef.set(SECTIONS).catch(err => console.warn("Sections seed notice:", err));
+          }
+          populateSelectOptions();
+          updateDashboardStats();
+          renderCurrentTab();
+        });
+      }
+    }
+
     /*
       ==========================================================================
       ROLE-BASED VIEW RESTRICTION ENGINE
       ==========================================================================
       Restricts logged-in teachers to view ONLY their personal "Teacher Timetable"
       and hides Section View, Master Matrix, Conflict Tracer, Workload Analytics,
-      Import JSON, Export JSON, Auto-Solve Engine, AND Direct Admin Access button.
+      Import JSON, Export JSON, and Auto-Solve Engine.
     */
     function applyRoleRestrictions() {
       const activeTeacherName = sessionStorage.getItem("active_teacher_name");
       const userRole = sessionStorage.getItem("user_role");
-      const isTeacherSession = activeTeacherName && userRole !== "admin";
+      const isTeacherSession = (activeTeacherName && userRole !== "admin") || userRole === "teacher";
 
       const restrictedElements = document.querySelectorAll('.role-restricted-nav');
 
       if (isTeacherSession) {
         // Hide all restricted views, navigation links, and administrative actions
         restrictedElements.forEach(el => el.classList.add('hidden'));
-
-        // Specifically hide direct admin access buttons in top bar and mobile dropdown
-        const adminBtn = document.getElementById('btn-direct-admin-access');
-        const adminDropItem = document.getElementById('dropdown-admin-item');
-        if (adminBtn) adminBtn.classList.add('hidden');
-        if (adminDropItem) adminDropItem.classList.add('hidden');
 
         // Lock teacher profile dropdown selection to the matched teacher
         const selectTeacher = document.getElementById('select-teacher');
@@ -314,11 +357,6 @@
       } else {
         // Restore visibility for Admin and Developer users
         restrictedElements.forEach(el => el.classList.remove('hidden'));
-        
-        const adminBtn = document.getElementById('btn-direct-admin-access');
-        const adminDropItem = document.getElementById('dropdown-admin-item');
-        if (adminBtn) adminBtn.classList.remove('hidden');
-        if (adminDropItem) adminDropItem.classList.remove('hidden');
 
         const selectTeacher = document.getElementById('select-teacher');
         if (selectTeacher) {
@@ -330,7 +368,7 @@
 
     /*
       ==========================================================================
-      TEACHER ACCOUNT CREATION, FAMILY NAME MATCHING & PORTAL SYSTEM
+      TEACHER ACCOUNT CREATION, FAMILY NAME MATCHING & PORTAL SYSTEM (FIREBASE AUTH)
       ==========================================================================
     */
     function openTeacherLoginModal() {
@@ -388,28 +426,45 @@
       }
     }
 
-    function getRegisteredTeacherAccounts() {
-      try {
-        return JSON.parse(localStorage.getItem('registered_teacher_accounts_v1') || '[]');
-      } catch(e) {
-        return [];
+    async function getCloudDeveloperAccessCode() {
+      if (accessCodeConfigRef) {
+        try {
+          const snapshot = await accessCodeConfigRef.once("value");
+          const cloudCode = snapshot.val();
+          if (cloudCode && String(cloudCode).trim()) {
+            activeCloudAccessCode = String(cloudCode).trim();
+            localStorage.setItem(ACCESS_CODE_KEY, activeCloudAccessCode);
+          }
+        } catch (err) {
+          console.warn("Could not fetch live config/teacherAccessCode from Firebase:", err);
+        }
       }
+      return activeCloudAccessCode;
     }
 
-    function saveRegisteredTeacherAccounts(accounts) {
-      localStorage.setItem('registered_teacher_accounts_v1', JSON.stringify(accounts));
+    async function saveTeacherProfileMetadata(user, metadata) {
+      if (!db || !user) return;
+      await db.ref("users/" + user.uid + "/profile").update({
+        email: metadata.email,
+        fullName: metadata.fullName,
+        familyName: metadata.familyName,
+        matchedTeacher: metadata.matchedTeacher,
+        role: "teacher",
+        updatedAt: firebase.database.ServerValue.TIMESTAMP
+      });
     }
 
-    function getStoredDeveloperAccessCode() {
-      return localStorage.getItem("dev_teacher_access_code") || "TEACHER2026";
-    }
-
-    function handleTeacherRegisterSubmit(e) {
+    async function handleTeacherRegisterSubmit(e) {
       e.preventDefault();
+
+      if (!auth || !db) {
+        showTeacherAuthError("Firebase Authentication is unavailable. Check your network connection.");
+        return;
+      }
       
-      // Feature: Verify developer access code prior to registration
+      // Feature: Verify cloud developer access code prior to registration
       const inputAccessCode = document.getElementById('t-reg-accesscode').value.trim();
-      const validCode = getStoredDeveloperAccessCode();
+      const validCode = await getCloudDeveloperAccessCode();
 
       if (inputAccessCode !== validCode) {
         showTeacherAuthError("Invalid Teacher Registration Access Code! Please contact developer or school administrator.");
@@ -418,53 +473,75 @@
 
       const fullName = document.getElementById('t-reg-fullname').value.trim();
       const email = document.getElementById('t-reg-email').value.trim().toLowerCase();
-      const password = document.getElementById('t-reg-pass').value.trim();
+      const password = document.getElementById('t-reg-pass').value;
 
       const extractedFamily = extractFamilyName(fullName);
       const matchedFaculty = findMatchingFacultyProfile(extractedFamily);
 
-      const accounts = getRegisteredTeacherAccounts();
-      if (accounts.some(acc => acc.email === email)) {
-        showTeacherAuthError("An account with this email address already exists. Please log in.");
+      try {
+        // Route registration through Firebase Authentication (no plaintext password stored in RTDB/localStorage)
+        const credential = await auth.createUserWithEmailAndPassword(email, password);
+        const user = credential.user;
+
+        // Store only non-sensitive metadata under users/{uid}/profile
+        await saveTeacherProfileMetadata(user, {
+          email: email,
+          fullName: fullName,
+          familyName: extractedFamily,
+          matchedTeacher: matchedFaculty
+        });
+
+        loginTeacherSession(fullName, matchedFaculty);
+        closeTeacherAuthModal();
+        showToast(`Account created for ${fullName}! Linked to timetable profile: ${matchedFaculty}`, "success");
+      } catch (err) {
+        console.error("Teacher registration error:", err);
+        const message = (err && err.code === "auth/email-already-in-use")
+          ? "An account with this email address already exists. Please log in."
+          : (err && err.message) || "Unable to register teacher account.";
+        showTeacherAuthError(message);
+      }
+    }
+
+    async function handleTeacherLoginSubmit(e) {
+      e.preventDefault();
+
+      if (!auth || !db) {
+        showTeacherAuthError("Firebase Authentication is unavailable. Check your network connection.");
         return;
       }
 
-      const newAccount = {
-        fullName,
-        email,
-        password,
-        familyName: extractedFamily,
-        matchedTeacher: matchedFaculty,
-        createdAt: new Date().toISOString()
-      };
-
-      accounts.push(newAccount);
-      saveRegisteredTeacherAccounts(accounts);
-
-      // Store in Firebase database as well if online
-      if (db) {
-        db.ref('teacherAccounts').push(newAccount).catch(err => console.warn("Firebase teacher account sync error:", err));
-      }
-
-      // Automatically authenticate the new teacher session
-      loginTeacherSession(fullName, matchedFaculty);
-      closeTeacherAuthModal();
-      showToast(`Account created for ${fullName}! Linked to timetable profile: ${matchedFaculty}`, "success");
-    }
-
-    function handleTeacherLoginSubmit(e) {
-      e.preventDefault();
       const email = document.getElementById('t-login-email').value.trim().toLowerCase();
-      const password = document.getElementById('t-login-pass').value.trim();
+      const password = document.getElementById('t-login-pass').value;
 
-      const accounts = getRegisteredTeacherAccounts();
-      const account = accounts.find(acc => acc.email === email && acc.password === password);
+      try {
+        const credential = await auth.signInWithEmailAndPassword(email, password);
+        const user = credential.user;
 
-      if (account) {
-        loginTeacherSession(account.fullName, account.matchedTeacher);
+        let fullName = email;
+        let matchedTeacher = findMatchingFacultyProfile(extractFamilyName(email));
+
+        if (user) {
+          const profileSnap = await db.ref("users/" + user.uid + "/profile").once("value");
+          const profile = profileSnap.val();
+          if (profile) {
+            fullName = profile.fullName || fullName;
+            matchedTeacher = profile.matchedTeacher || findMatchingFacultyProfile(extractFamilyName(fullName));
+          }
+
+          await saveTeacherProfileMetadata(user, {
+            email: email,
+            fullName: fullName,
+            familyName: extractFamilyName(fullName),
+            matchedTeacher: matchedTeacher
+          });
+        }
+
+        loginTeacherSession(fullName, matchedTeacher);
         closeTeacherAuthModal();
-        showToast(`Welcome back, ${account.fullName}! Timetable loaded.`, "success");
-      } else {
+        showToast(`Welcome back, ${fullName}! Timetable loaded.`, "success");
+      } catch (err) {
+        console.error("Teacher sign-in error:", err);
         showTeacherAuthError("Invalid teacher credentials. Check email and password or register a new account.");
       }
     }
@@ -477,10 +554,10 @@
     }
 
     function loginTeacherSession(fullName, matchedTeacherProfile) {
+      sessionStorage.setItem("user_role", "teacher");
       sessionStorage.setItem("active_teacher_name", fullName);
       sessionStorage.setItem("active_teacher_matched", matchedTeacherProfile);
       sessionStorage.setItem("user_authenticated", "true");
-      sessionStorage.removeItem("user_role");
 
       checkActiveTeacherSession();
       applyRoleRestrictions();
@@ -495,12 +572,7 @@
     }
 
     function logoutTeacherSession() {
-      sessionStorage.removeItem("active_teacher_name");
-      sessionStorage.removeItem("active_teacher_matched");
-      checkActiveTeacherSession();
-      applyRoleRestrictions();
-      showToast("Teacher session signed out.", "info");
-      renderCurrentTab();
+      handleUserLogout();
     }
 
     function checkActiveTeacherSession() {
@@ -963,7 +1035,7 @@
     function switchTab(tabId) {
       const activeTeacherName = sessionStorage.getItem("active_teacher_name");
       const userRole = sessionStorage.getItem("user_role");
-      const isTeacherSession = activeTeacherName && userRole !== "admin";
+      const isTeacherSession = (activeTeacherName && userRole !== "admin") || userRole === "teacher";
 
       // Guard check: restrict teacher accounts to view ONLY 'teachers' schedule
       if (isTeacherSession && tabId !== 'teachers') {
@@ -1026,8 +1098,8 @@
 
     // --- RENDER VIEW 1: SECTION TIMETABLE WITH DRAG & DROP ---
     function renderSectionView() {
-      const sectionName = document.getElementById('filter-section').value || SECTIONS[0].name;
-      const sectionInfo = SECTIONS.find(s => s.name === sectionName) || SECTIONS[0];
+      const sectionName = document.getElementById('filter-section').value || (SECTIONS[0] && SECTIONS[0].name) || "";
+      const sectionInfo = SECTIONS.find(s => s.name === sectionName) || SECTIONS[0] || { name: sectionName, track: "ACADEMIC" };
       const container = document.getElementById('section-timetable-card');
 
       const isTVL = sectionInfo.track === "TVL";
@@ -1126,7 +1198,7 @@
         document.getElementById('select-teacher').value = activeTeacherMatched;
       }
 
-      const teacherName = document.getElementById('select-teacher').value || TEACHERS[0];
+      const teacherName = document.getElementById('select-teacher').value || TEACHERS[0] || "";
       const container = document.getElementById('teacher-timetable-card');
       const summaryBadge = document.getElementById('teacher-summary-badge');
 
@@ -1223,65 +1295,85 @@
       container.innerHTML = html;
     }
 
-    // --- RENDER VIEW 3: MASTER SCHEDULE MATRIX ---
+    // --- RENDER VIEW 3: MASTER SCHEDULE MATRIX (FULL WEEK MON-FRI & SINGLE DAY VIEW) ---
     function renderMasterMatrix() {
-      const selectedDay = document.getElementById('matrix-day-filter').value || 'MON';
+      const selectedDay = document.getElementById('matrix-day-filter').value || 'ALL';
       const container = document.getElementById('master-matrix-table-container');
+      const daysToRender = selectedDay === 'ALL' ? DAYS : [selectedDay];
 
       let html = `
         <table class="w-full text-left border-collapse min-w-[1200px]">
           <thead>
             <tr class="bg-slate-900 text-white text-xs font-bold uppercase">
-              <th class="p-3 sticky left-0 bg-slate-900 z-10 border-r w-40">Time Slot</th>
+              ${selectedDay === 'ALL' ? `<th class="p-3 sticky left-0 bg-slate-900 z-10 border-r w-28">Day</th>` : ''}
+              <th class="p-3 ${selectedDay === 'ALL' ? '' : 'sticky left-0 bg-slate-900 z-10'} border-r w-40">Time Slot</th>
               ${SECTIONS.map(s => `<th class="p-2 text-center border-r min-w-[120px]">${escapeHTML(s.name)}</th>`).join('')}
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-200 text-xs">
       `;
 
-      TIME_SLOTS_CONFIG.forEach(slotConfig => {
-        const time = slotConfig.label;
+      daysToRender.forEach((dayCode, dayIdx) => {
+        const dayFullName = DAY_FULL_NAMES[dayCode] || dayCode;
 
-        if (slotConfig.isBreak) {
+        if (selectedDay === 'ALL') {
           html += `
-            <tr class="bg-slate-100 text-slate-500 font-bold text-center">
-              <td class="p-2 sticky left-0 bg-slate-200 border-r text-left">${escapeHTML(time)}</td>
-              <td colspan="${SECTIONS.length}" class="p-2 italic tracking-wider">${escapeHTML(slotConfig.breakName || "BREAK BLOCK")}</td>
+            <tr class="bg-indigo-900 text-white font-bold uppercase tracking-wider text-xs">
+              <td colspan="${SECTIONS.length + 2}" class="p-2.5 sticky left-0 bg-indigo-900 border-b border-indigo-700">
+                📅 ${escapeHTML(dayFullName)} (${escapeHTML(dayCode)}) — Full Section Overview
+              </td>
             </tr>
           `;
-          return;
         }
 
-        html += `<tr>`;
-        html += `<td class="p-2.5 font-semibold text-slate-700 bg-slate-50 sticky left-0 border-r shadow-sm">${escapeHTML(time)}</td>`;
+        TIME_SLOTS_CONFIG.forEach(slotConfig => {
+          const time = slotConfig.label;
 
-        SECTIONS.forEach(sec => {
-          const slot = scheduleData.find(s => s.section === sec.name && s.day === selectedDay && s.time === time);
-
-          if (slot) {
-            const isConflicted = detectedConflicts.some(c => c.slots.some(cs => cs.id === slot.id));
-            const bgClass = isConflicted ? "bg-rose-100 border-rose-300 text-rose-900 font-bold" : "bg-indigo-50/50 hover:bg-indigo-100/80";
-
+          if (slotConfig.isBreak) {
             html += `
-              <td class="p-1.5 border-r align-top">
-                <div onclick="editSlotModal('${slot.id}')" class="p-1.5 rounded border ${bgClass} cursor-pointer transition text-center hover:shadow-sm">
-                  <div class="truncate font-bold text-[11px]">${escapeHTML(slot.teacher)}</div>
-                  <div class="truncate text-[10px] text-slate-600">${escapeHTML(slot.subject)}</div>
-                </div>
-              </td>
+              <tr class="bg-slate-100 text-slate-500 font-bold text-center">
+                ${selectedDay === 'ALL' ? `<td class="p-2 sticky left-0 bg-slate-200 border-r text-left font-bold text-slate-700">${escapeHTML(dayCode)}</td>` : ''}
+                <td class="p-2 ${selectedDay === 'ALL' ? '' : 'sticky left-0 bg-slate-200'} border-r text-left">${escapeHTML(time)}</td>
+                <td colspan="${SECTIONS.length}" class="p-2 italic tracking-wider">${escapeHTML(slotConfig.breakName || "BREAK BLOCK")}</td>
+              </tr>
             `;
-          } else {
-            html += `
-              <td class="p-1.5 border-r align-top text-center" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, '${selectedDay}', '${escapeHTML(time)}')">
-                <button onclick="openModalForSlot('${escapeHTML(sec.name)}', '${selectedDay}', '${escapeHTML(time)}')" class="w-full h-10 border border-dashed border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 rounded flex items-center justify-center text-slate-300 hover:text-indigo-500 transition">
-                  <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
-                </button>
-              </td>
-            `;
+            return;
           }
-        });
 
-        html += `</tr>`;
+          html += `<tr class="${dayIdx % 2 === 1 && selectedDay === 'ALL' ? 'bg-slate-50/40' : ''}">`;
+          if (selectedDay === 'ALL') {
+            html += `<td class="p-2.5 font-bold text-indigo-900 bg-indigo-50/80 sticky left-0 border-r shadow-sm">${escapeHTML(dayFullName)}</td>`;
+          }
+          html += `<td class="p-2.5 font-semibold text-slate-700 bg-slate-50 ${selectedDay === 'ALL' ? '' : 'sticky left-0'} border-r shadow-sm">${escapeHTML(time)}</td>`;
+
+          SECTIONS.forEach(sec => {
+            const slot = scheduleData.find(s => s.section === sec.name && s.day === dayCode && s.time === time);
+
+            if (slot) {
+              const isConflicted = detectedConflicts.some(c => c.slots.some(cs => cs.id === slot.id));
+              const bgClass = isConflicted ? "bg-rose-100 border-rose-300 text-rose-900 font-bold" : "bg-indigo-50/50 hover:bg-indigo-100/80";
+
+              html += `
+                <td class="p-1.5 border-r align-top">
+                  <div onclick="editSlotModal('${slot.id}')" class="p-1.5 rounded border ${bgClass} cursor-pointer transition text-center hover:shadow-sm">
+                    <div class="truncate font-bold text-[11px]">${escapeHTML(slot.teacher)}</div>
+                    <div class="truncate text-[10px] text-slate-600">${escapeHTML(slot.subject)}</div>
+                  </div>
+                </td>
+              `;
+            } else {
+              html += `
+                <td class="p-1.5 border-r align-top text-center" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, '${dayCode}', '${escapeHTML(time)}')">
+                  <button onclick="openModalForSlot('${escapeHTML(sec.name)}', '${dayCode}', '${escapeHTML(time)}')" class="w-full h-10 border border-dashed border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 rounded flex items-center justify-center text-slate-300 hover:text-indigo-500 transition">
+                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                  </button>
+                </td>
+              `;
+            }
+          });
+
+          html += `</tr>`;
+        });
       });
 
       html += `</tbody></table>`;
@@ -1329,7 +1421,7 @@
                   <span class="text-[11px] text-indigo-600 font-semibold hover:underline">Edit Slot</span>
                 </div>
                 <div class="text-xs text-slate-700 font-medium mt-1">${escapeHTML(s.subject)}</div>
-                <div class="text-[10px] text-slate-400 mt-0.5">Teacher: ${escapeHTML(s.teacher)} \vert{} Room:${escapeHTML(s.room || 'N/A')}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">Teacher: ${escapeHTML(s.teacher)} | Room: ${escapeHTML(s.room || 'N/A')}</div>
               </div>
             `).join('')}
           </div>
@@ -1476,7 +1568,7 @@
     }
 
     function addNewSlotModal() {
-      openModalForSection(SECTIONS[0].name);
+      openModalForSection((SECTIONS[0] && SECTIONS[0].name) || "");
     }
 
     function editSlotModal(slotId) {
@@ -1546,7 +1638,7 @@
       showToast("Slot removed.", "info");
     }
 
-    // --- UTILITIES, IMPORT & EXPORT LOGIC ---
+    // --- UTILITIES, IMPORT & EXPORT LOGIC (JSON & EXCEL) ---
     function updateDashboardStats() {
       document.getElementById('stat-total-sections').innerText = SECTIONS.length;
       document.getElementById('stat-total-teachers').innerText = TEACHERS.length;
@@ -1572,6 +1664,136 @@
 
     function triggerImportDialog() {
       document.getElementById('import-file-input').click();
+    }
+
+    function triggerImportExcelDialog() {
+      document.getElementById('import-excel-input').click();
+    }
+
+    // Export Schedule to Excel (.xlsx)
+    function exportToExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast("Excel export library (SheetJS) is still loading or unavailable offline.", "warning");
+        return;
+      }
+
+      const dayOrder = { MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5 };
+      const sortedData = [...scheduleData].sort((a, b) => {
+        const dDiff = (dayOrder[a.day] || 99) - (dayOrder[b.day] || 99);
+        if (dDiff !== 0) return dDiff;
+        const sDiff = String(a.section).localeCompare(String(b.section));
+        if (sDiff !== 0) return sDiff;
+        return String(a.time).localeCompare(String(b.time));
+      });
+
+      const rows = sortedData.map(slot => ({
+        ID: slot.id || '',
+        Section: slot.section || '',
+        Day: slot.day || '',
+        Time: slot.time || '',
+        Subject: slot.subject || '',
+        Teacher: slot.teacher || '',
+        Room: slot.room || ''
+      }));
+
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+      worksheet['!cols'] = [
+        { wch: 16 }, // ID
+        { wch: 18 }, // Section
+        { wch: 10 }, // Day
+        { wch: 16 }, // Time
+        { wch: 24 }, // Subject
+        { wch: 20 }, // Teacher
+        { wch: 16 }  // Room
+      ];
+
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Master Schedule");
+      XLSX.writeFile(workbook, "Grade12_SecondTerm_Schedule.xlsx");
+      showToast("Schedule exported as Excel (.xlsx) file.", "success");
+    }
+
+    // Import Schedule from Excel (.xlsx / .xls)
+    function handleImportExcel(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (typeof XLSX === 'undefined') {
+        showToast("Excel import library (SheetJS) is unavailable offline.", "warning");
+        event.target.value = "";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+          if (!Array.isArray(rawRows) || rawRows.length === 0) {
+            showToast("Import failed: Excel worksheet contains no rows.", "warning");
+            return;
+          }
+
+          const dayAliasMap = {
+            MONDAY: "MON", MON: "MON",
+            TUESDAY: "TUE", TUE: "TUE",
+            WEDNESDAY: "WED", WED: "WED",
+            THURSDAY: "THU", THU: "THU",
+            FRIDAY: "FRI", FRI: "FRI"
+          };
+
+          const validSlots = [];
+          for (let i = 0; i < rawRows.length; i++) {
+            const row = rawRows[i];
+            const section = String(row.Section || row.section || "").trim();
+            const rawDay = String(row.Day || row.day || "").trim().toUpperCase();
+            const day = dayAliasMap[rawDay] || rawDay;
+            const time = String(row.Time || row.time || "").trim();
+            const subject = String(row.Subject || row.subject || "").trim();
+            const teacher = String(row.Teacher || row.teacher || "").trim();
+            const room = String(row.Room || row.room || "").trim();
+            const id = String(row.ID || row.id || "").trim();
+
+            if (!section || !day || !time || !subject) {
+              console.warn(`Skipping incomplete Excel row ${i + 2}`);
+              continue;
+            }
+
+            validSlots.push(normalizeSlot({
+              id: id || ('slot-' + Date.now() + '-' + i),
+              section,
+              day,
+              time,
+              subject,
+              teacher,
+              room
+            }));
+          }
+
+          if (validSlots.length === 0) {
+            showToast("Import failed: Ensure columns Section, Day, Time, Subject, Teacher, and Room exist.", "warning");
+            return;
+          }
+
+          if (confirm(`Import ${validSlots.length} schedule slots from Excel? This will replace your current schedule data.`)) {
+            scheduleData = validSlots;
+            saveScheduleData();
+            renderCurrentTab();
+            showToast(`Successfully imported ${scheduleData.length} slots from Excel into the Master Matrix!`, "success");
+          }
+        } catch (err) {
+          console.error("Excel import error:", err);
+          showToast("Failed to parse Excel file. Please check file structure.", "warning");
+        } finally {
+          event.target.value = "";
+        }
+      };
+
+      reader.readAsArrayBuffer(file);
     }
 
     /*
